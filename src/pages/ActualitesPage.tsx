@@ -47,8 +47,15 @@ export default function ActualitesPage() {
                 className="card card-hover overflow-hidden flex flex-col"
               >
                 <div className="h-44 relative bg-primary-800 overflow-hidden">
+                  {n.image && (
+                    <img 
+                      src={n.image} 
+                      alt={n.title} 
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  )}
                   <span className="absolute top-3 left-3 pill bg-white/95 text-primary-700">{n.category}</span>
-                  <div className="absolute bottom-3 right-3 text-white/85 text-xs flex items-center gap-1.5">
+                  <div className="absolute bottom-3 right-3 text-white/85 text-xs flex items-center gap-1.5 drop-shadow-md">
                     <Calendar className="w-3 h-3" />
                     {new Date(n.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
                   </div>
@@ -65,19 +72,26 @@ export default function ActualitesPage() {
           </div>
 
           {/* Opérations grand public */}
-          <div className="mt-16 rounded bg-primary-900 text-white p-10 scroll-mt-28" id="op-public">
-            <h2 className="font-display text-3xl font-bold mb-3">Opérations grand public</h2>
-            <p className="text-white/85 max-w-3xl">
-              L'EIFORCES s'ouvre aux citoyens : journées portes ouvertes, actions civiques, expositions,
-              stages grand public. Une école tournée vers la société camerounaise.
-            </p>
+          <div className="mt-16 rounded text-white p-10 scroll-mt-28 relative overflow-hidden" id="op-public">
+            <div className="absolute inset-0">
+              <img src="/images/actualites/op_public.jpg" alt="Opérations grand public EIFORCES" className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-primary-900/85 mix-blend-multiply" />
+            </div>
+            
+            <div className="relative z-10">
+              <h2 className="font-display text-3xl font-bold mb-3">Opérations grand public</h2>
+              <p className="text-white/85 max-w-3xl">
+                L'EIFORCES s'ouvre aux citoyens : journées portes ouvertes, actions civiques, expositions,
+                stages grand public. Une école tournée vers la société camerounaise.
+              </p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
               {["Actions civiques & citoyennes", "Journées Portes ouvertes", "Expositions", "Stages"].map((t) => (
-                <div key={t} className="rounded bg-white/10 ring-1 ring-white/20 p-4">
+                <div key={t} className="rounded bg-white/10 backdrop-blur-sm ring-1 ring-white/20 p-4">
                   <div className="font-semibold text-white">{t}</div>
                   <p className="text-xs text-white/80 mt-1">Programmes ouverts au public</p>
                 </div>
               ))}
+            </div>
             </div>
           </div>
         </div>

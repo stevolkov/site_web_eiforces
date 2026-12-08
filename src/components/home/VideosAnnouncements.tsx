@@ -3,10 +3,10 @@ import { PlayCircle, Megaphone, ArrowRight } from "lucide-react";
 import { useNewsStore } from "../../content/store";
 
 const VIDEOS = [
-  { title: "Cérémonie de fin de stages BESS", src: "/PHOTOS STAGES/BESS 10 OK.jpg" },
-  { title: "Formation pratique Conduite 4x4", src: "/PHOTOS STAGES/4X4 BESS 12/DSC_0051.JPG" },
-  { title: "Stage SCUS 7 — Module tactique", src: "/PHOTOS STAGES/SCUS7/DSC_0286.JPG" },
-  { title: "Instruction sur le campus d'Awaé", src: "/PHOTOS STAGES/BEKONO/DSC_0084.JPG" },
+  { title: "Cérémonie de fin de stages BESS", src: "/images/stages/bess10.jpg" },
+  { title: "Formation pratique Conduite 4x4", src: "/images/stages/4x4-bess-12/DSC_0051.JPG" },
+  { title: "Stage SCUS 7 — Module tactique", src: "/images/stages/scus7/DSC_0286.JPG" },
+  { title: "Instruction sur le campus d'Awaé", src: "/images/stages/bekono/DSC_0084.JPG" },
 ];
 
 export default function VideosAnnouncements() {

@@ -32,7 +32,7 @@ export default function GlobalReach() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
               <div className="w-28 h-36 shrink-0 bg-white border border-blue-100 shadow-md overflow-hidden rounded-md">
                 <img
-                  src="/dg_gb_eiforces.JPG"
+                  src="/images/gouvernance/dg_gb_eiforces.jpg"
                   alt={DIRECTION.dg.name}
                   className="w-full h-full object-cover"
                 />

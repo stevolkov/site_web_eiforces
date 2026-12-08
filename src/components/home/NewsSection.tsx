@@ -46,7 +46,7 @@ export default function NewsSection() {
             <Link to="/actualites" className="block">
               <div className="relative aspect-[16/9] overflow-hidden rounded-md bg-white mb-6 border border-blue-100 shadow-sm">
                 <img
-                  src="/PHOTOS STAGES/BESS 12 ET DEMFS 15/DSC_1093.JPG"
+                  src="/images/stages/bess12-demfs15/DSC_1093.JPG"
                   alt={featured.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />

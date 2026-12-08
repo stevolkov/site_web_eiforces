@@ -14,7 +14,7 @@ export default function Footer() {
           <div className="lg:col-span-4 lg:pr-12 lg:border-r lg:border-gray-200">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-10 h-10 bg-white border border-gray-200 p-1 shrink-0 rounded-md shadow-sm">
-                <img src="/logo.jpg" alt="EIFORCES" className="w-full h-full object-contain" />
+                <img src="/logo.png" alt="EIFORCES" className="w-full h-full object-contain" />
               </div>
               <div>
                 <div className="font-display font-bold text-gray-900 text-lg tracking-tight">EIFORCES</div>

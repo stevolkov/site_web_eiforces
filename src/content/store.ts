@@ -161,12 +161,12 @@ export function useInfraStore() {
 }
 
 const DEFAULT_MEDIA = [
-  { type: "photo", title: "Cérémonie officielle — Promotion BESS 10", date: "Campus d'Awaé", src: "/PHOTOS STAGES/BESS 10 OK.jpg" },
-  { type: "photo", title: "Promotions BESS 12 & DEMFS 15", date: "2025-2026", src: "/PHOTOS STAGES/BESS 12 ET DEMFS 15/DSC_1093.JPG" },
-  { type: "photo", title: "Stage SCUS 7 — Formation au commandement", date: "Session 2025", src: "/PHOTOS STAGES/SCUS7/DSC_0142.JPG" },
-  { type: "photo", title: "Exercice pratique de conduite 4x4 tout-terrain", date: "BESS 12", src: "/PHOTOS STAGES/4X4 BESS 12/DSC_0006.JPG" },
-  { type: "photo", title: "Promotion BESS 9 — Photo officielle", date: "2022-2023", src: "/PHOTOS STAGES/BESS 9- 2022-2023.jpg" },
-  { type: "photo", title: "Promotion BESS 8 — Photo de promotion", date: "2021-2022", src: "/PHOTOS STAGES/bess 8.jpg" },
+  { type: "photo", title: "Cérémonie officielle — Promotion BESS 10", date: "Campus d'Awaé", src: "/images/stages/bess10.jpg" },
+  { type: "photo", title: "Promotions BESS 12 & DEMFS 15", date: "2025-2026", src: "/images/stages/bess12-demfs15/DSC_1093.JPG" },
+  { type: "photo", title: "Stage SCUS 7 — Formation au commandement", date: "Session 2025", src: "/images/stages/scus7/DSC_0142.JPG" },
+  { type: "photo", title: "Exercice pratique de conduite 4x4 tout-terrain", date: "BESS 12", src: "/images/stages/4x4-bess-12/DSC_0006.JPG" },
+  { type: "photo", title: "Promotion BESS 9 — Photo officielle", date: "2022-2023", src: "/images/stages/bess9.jpg" },
+  { type: "photo", title: "Promotion BESS 8 — Photo de promotion", date: "2021-2022", src: "/images/stages/bess8.jpg" },
 ];
 
 export function useMediaStore() {
@@ -192,7 +192,7 @@ const DEFAULT_TEXTS: Record<string, string> = {
   dg_name: 'BITOTE André Patrice',
   dg_grade: 'Général de brigade',
   dg_title: 'DG de l\'EIFORCES',
-  dg_photo: '/dg_gb_eiforces.JPG',
+  dg_photo: '/images/gouvernance/dg_gb_eiforces.jpg',
 
   // Accueil — Sections éditoriales
   missions_section_title: 'Trois diplômes pour le commandement opérationnel & stratégique.',

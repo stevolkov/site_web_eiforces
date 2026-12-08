@@ -36,7 +36,7 @@ export default function InfrastructuresPage() {
           <div className="mt-12 grid lg:grid-cols-12 gap-6 rounded border border-ink-200 bg-white overflow-hidden">
             <div className="lg:col-span-5">
               <img
-                src="/PHOTOS STAGES/bess 8.jpg"
+                src="/images/stages/bess8.jpg"
                 alt="Campus EIFORCES Awaé"
                 className="w-full h-full object-cover"
               />

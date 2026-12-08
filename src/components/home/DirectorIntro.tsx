@@ -13,7 +13,7 @@ export default function DirectorIntro() {
           className="w-48 sm:w-56 aspect-square rounded-2xl overflow-hidden shadow-md border border-blue-100 bg-gray-50 mb-6"
         >
           <img 
-            src={texts.dg_photo || "/dg_gb_eiforces.JPG"} 
+            src={texts.dg_photo || "/images/gouvernance/dg_gb_eiforces.jpg"} 
             alt={texts.dg_name || "Général de brigade BITOTE André Patrice"} 
             className="w-full h-full object-cover"
           />

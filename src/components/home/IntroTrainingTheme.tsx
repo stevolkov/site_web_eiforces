@@ -14,7 +14,7 @@ export default function IntroTrainingTheme() {
           <div className="lg:col-span-6 relative">
             <div className="relative z-10 border border-blue-100 bg-white p-2 rounded-md shadow-xl">
               <img
-                src="/PHOTOS STAGES/BESS 12 ET DEMFS 15/BESS 12/DSC_0880.JPG"
+                src="/images/stages/bess12-demfs15/BESS 12/DSC_0880.JPG"
                 alt="Stagiaires BESS 12 en formation EIFORCES"
                 className="w-full aspect-[4/3] object-cover rounded shadow-sm"
               />

@@ -16,7 +16,7 @@ export default function Testimonial() {
         >
           <div className="aspect-[4/5] w-48 sm:w-64 lg:max-w-sm rounded-md border border-white/20 overflow-hidden bg-white/10 shadow-lg">
             <img
-              src={texts.dg_photo || "/dg_gb_eiforces.JPG"}
+              src={texts.dg_photo || "/images/gouvernance/dg_gb_eiforces.jpg"}
               alt={texts.dg_name || "Général de Brigade BITOTE André Patrice"}
               className="w-full h-full object-cover"
             />

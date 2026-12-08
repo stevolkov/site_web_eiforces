@@ -77,7 +77,7 @@ export default function Header() {
           {/* Logo & Wordmark */}
           <Link to="/" className="flex items-center gap-3 shrink-0 mr-4 group">
             <div className="w-10 h-10 shrink-0">
-              <img src="/logo.jpg" alt="EIFORCES" className="w-full h-full object-contain" />
+              <img src="/logo.png" alt="EIFORCES" className="w-full h-full object-contain" />
             </div>
             <div className="hidden sm:block border-l border-ink-200 pl-3">
               <div className="font-display font-bold text-ink-900 tracking-tight leading-none text-[15px]">
