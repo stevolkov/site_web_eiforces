@@ -4,6 +4,7 @@ import PageTitle from "../components/layout/PageTitle";
 import { useNewsStore } from "../content/store";
 import { useState, useMemo } from "react";
 import { useHashScroll } from "../hooks/useHashScroll";
+import { sanitizeMediaUrl } from "../security/url";
 
 export default function ActualitesPage() {
   useHashScroll();
@@ -47,9 +48,9 @@ export default function ActualitesPage() {
                 className="card card-hover overflow-hidden flex flex-col"
               >
                 <div className="h-44 relative bg-primary-800 overflow-hidden">
-                  {n.image && (
+                  {sanitizeMediaUrl(n.image) && (
                     <img 
-                      src={n.image} 
+                      src={sanitizeMediaUrl(n.image)}
                       alt={n.title} 
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />

@@ -1,21 +1,44 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Lock, User } from "lucide-react";
+import { authenticateAdmin, getLockoutRemainingMs } from "../../security/auth";
 
 export default function AdminLogin() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate login logic
-    if (username === "admin" && password === "admin") {
-      localStorage.setItem("eiforces_admin_auth", "true");
-      navigate("/admin");
-    } else {
-      setError(true);
+    if (submitting) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await authenticateAdmin(username, password);
+      if (result.ok) {
+        setPassword("");
+        navigate("/admin");
+        return;
+      }
+      if (result.reason === "not_configured") {
+        setError("Le portail d'administration n'est pas configuré sur cet environnement.");
+      } else if (result.reason === "locked") {
+        const minutes = Math.max(1, Math.ceil((result.retryAfterMs ?? 0) / 60000));
+        setError(`Trop de tentatives. Réessayez dans ${minutes} minute${minutes > 1 ? "s" : ""}.`);
+      } else {
+        setError("Identifiants incorrects.");
+      }
+      const remaining = getLockoutRemainingMs();
+      if (remaining > 0 && result.reason === "invalid") {
+        const minutes = Math.max(1, Math.ceil(remaining / 60000));
+        setError(`Identifiants incorrects. Compte temporairement verrouillé (${minutes} min).`);
+      }
+    } catch {
+      setError("Impossible de vérifier les identifiants. Réessayez.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -26,23 +49,27 @@ export default function AdminLogin() {
           <div className="text-xs font-mono text-blue-500 uppercase tracking-widest font-bold mb-2">Espace Restreint</div>
           <h1 className="text-2xl font-display font-bold">Portail CM</h1>
         </div>
-        
+
         <form onSubmit={handleLogin} className="p-6 sm:p-8 space-y-5">
           {error && (
-            <div className="p-3 rounded-md bg-red-50 text-red-600 border border-red-200 text-sm">
-              Identifiants incorrects. Indice: admin/admin.
+            <div role="alert" className="p-3 rounded-md bg-red-50 text-red-600 border border-red-200 text-sm">
+              {error}
             </div>
           )}
-          
+
           <div>
-            <label className="block text-xs uppercase tracking-wider text-gray-500 font-semibold mb-1.5">Identifiant</label>
+            <label htmlFor="admin-username" className="block text-xs uppercase tracking-wider text-gray-500 font-semibold mb-1.5">Identifiant</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <User className="h-4 w-4 text-gray-400" />
               </div>
               <input
+                id="admin-username"
+                name="username"
                 type="text"
                 required
+                maxLength={128}
+                autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="pl-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -50,16 +77,20 @@ export default function AdminLogin() {
               />
             </div>
           </div>
-          
+
           <div>
-            <label className="block text-xs uppercase tracking-wider text-gray-500 font-semibold mb-1.5">Mot de passe</label>
+            <label htmlFor="admin-password" className="block text-xs uppercase tracking-wider text-gray-500 font-semibold mb-1.5">Mot de passe</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Lock className="h-4 w-4 text-gray-400" />
               </div>
               <input
+                id="admin-password"
+                name="password"
                 type="password"
                 required
+                maxLength={256}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="pl-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -67,9 +98,10 @@ export default function AdminLogin() {
               />
             </div>
           </div>
-          
-          <button type="submit" className="w-full rounded-md bg-blue-600 text-white font-semibold py-2.5 text-sm hover:bg-blue-700 transition">
-            Se connecter
+
+          <button type="submit" disabled={submitting}
+            className="w-full rounded-md bg-blue-600 text-white font-semibold py-2.5 text-sm hover:bg-blue-700 transition disabled:opacity-60 disabled:cursor-not-allowed">
+            {submitting ? "Vérification…" : "Se connecter"}
           </button>
         </form>
       </div>

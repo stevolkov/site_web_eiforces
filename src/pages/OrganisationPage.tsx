@@ -3,6 +3,7 @@ import PageTitle from "../components/layout/PageTitle";
 import OrgChart from "../components/common/OrgChart";
 import { useTextsStore, useMissionsStore } from "../content/store";
 import { Link } from "react-router-dom";
+import { sanitizeMailtoHref, sanitizePhoneHref } from "../security/url";
 
 export default function OrganisationPage() {
   const { texts } = useTextsStore();
@@ -57,8 +58,8 @@ export default function OrganisationPage() {
               <ul className="mt-3 text-sm text-ink-700 space-y-2">
                 <li className="flex items-center gap-2"><MapPin className="w-4 h-4 shrink-0" /> {texts.contact_address}</li>
                 <li className="flex items-center gap-2"><MapPin className="w-4 h-4 shrink-0" /> {texts.contact_campus}</li>
-                <li className="flex items-center gap-2"><Phone className="w-4 h-4 shrink-0" /> <a href={`tel:${texts.contact_phone}`} className="text-primary-700">{texts.contact_phone}</a></li>
-                <li className="flex items-center gap-2"><Mail className="w-4 h-4 shrink-0" /> <a href={`mailto:${texts.contact_email}`} className="text-primary-700 break-all">{texts.contact_email}</a></li>
+                <li className="flex items-center gap-2"><Phone className="w-4 h-4 shrink-0" /> <a href={sanitizePhoneHref(texts.contact_phone)} className="text-primary-700">{texts.contact_phone}</a></li>
+                <li className="flex items-center gap-2"><Mail className="w-4 h-4 shrink-0" /> <a href={sanitizeMailtoHref(texts.contact_email)} className="text-primary-700 break-all">{texts.contact_email}</a></li>
               </ul>
             </div>
 

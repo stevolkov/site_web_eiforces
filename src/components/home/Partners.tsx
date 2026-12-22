@@ -57,7 +57,7 @@ function Social({ href, label, children }: { href: string; label: string; childr
       href={href}
       aria-label={label}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className="w-8 h-8 rounded-md bg-blue-50 border border-blue-100 hover:bg-blue-600 hover:text-white flex items-center justify-center text-blue-600 text-xs font-bold transition-colors shadow-sm"
     >
       {children}

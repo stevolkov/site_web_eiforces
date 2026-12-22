@@ -1,6 +1,7 @@
 import { Award, Calendar, Clock, FileText, GraduationCap, ExternalLink } from "lucide-react";
 import PageTitle from "../components/layout/PageTitle";
 import { useConcoursStore } from "../content/store";
+import { sanitizeExternalUrl } from "../security/url";
 
 export default function ConcoursPage() {
   const { concours } = useConcoursStore();
@@ -37,7 +38,7 @@ export default function ConcoursPage() {
                         </p>
                       </div>
                     </div>
-                    <a href={c.url} className="btn-primary text-sm shrink-0">
+                    <a href={sanitizeExternalUrl(c.url)} className="btn-primary text-sm shrink-0">
                       <FileText className="w-4 h-4" /> Communiqué
                     </a>
                   </div>

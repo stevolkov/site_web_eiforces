@@ -5,6 +5,7 @@ import {
   useTextsStore, useVigieStore, useNotesStore, useMissionsStore,
   useCooperationStore, useInfraStore, useStatsStore, useMediaStore
 } from "../../content/store";
+import { sanitizeMediaUrl } from "../../security/url";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type MainTab = "accueil" | "organisation" | "infrastructures" | "formations" | "recherche" | "cooperation" | "actualites" | "concours" | "mediatheque" | "contact";
@@ -684,7 +685,7 @@ function TabMediatheque() {
         onSave={saveMedia}
         renderRow={(item: any) => (
           <div className="flex items-center gap-3">
-            <img src={item.src} alt="" className="w-12 h-12 rounded object-cover border border-gray-200" />
+            <img src={sanitizeMediaUrl(item.src)} alt="" className="w-12 h-12 rounded object-cover border border-gray-200" />
             <div>
               <span className="text-sm font-semibold text-gray-800">{item.title}</span>
               <p className="text-xs text-gray-500 mt-0.5">[{item.type}] Date : {item.date}</p>

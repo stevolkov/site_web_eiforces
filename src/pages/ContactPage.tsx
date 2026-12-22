@@ -30,6 +30,9 @@ export default function ContactPage() {
                   <input
                     required
                     type="text"
+                    name="name"
+                    autoComplete="name"
+                    maxLength={100}
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     className="mt-1 w-full rounded bg-ink-50 px-4 py-2.5 ring-1 ring-ink-100 focus:ring-2 focus:ring-primary-300 focus:outline-none"
@@ -40,6 +43,9 @@ export default function ContactPage() {
                   <input
                     required
                     type="email"
+                    name="email"
+                    autoComplete="email"
+                    maxLength={254}
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     className="mt-1 w-full rounded bg-ink-50 px-4 py-2.5 ring-1 ring-ink-100 focus:ring-2 focus:ring-primary-300 focus:outline-none"
@@ -64,7 +70,9 @@ export default function ContactPage() {
                 <label className="text-xs uppercase tracking-widest text-ink-500">Message</label>
                 <textarea
                   required
+                  name="message"
                   rows={6}
+                  maxLength={5000}
                   value={form.message}
                   onChange={(e) => setForm({ ...form, message: e.target.value })}
                   className="mt-1 w-full rounded bg-ink-50 px-4 py-2.5 ring-1 ring-ink-100 focus:ring-2 focus:ring-primary-300 focus:outline-none"

@@ -22,7 +22,7 @@ export const SITE = {
   },
   social: {
     facebook: "https://www.facebook.com/p/EIFORCES-100064620644344/",
-    webOriginal: "http://www.eiforces.gov.cm",
+    webOriginal: "https://www.eiforces.gov.cm",
   },
 };
 

@@ -1,21 +1,57 @@
+import { useEffect, useState } from "react";
 import { Outlet, Navigate, Link, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Image as ImageIcon, FileText, Settings, ShieldAlert, Users, LayoutDashboard } from "lucide-react";
+import {
+  clearAdminSession,
+  clearLegacyAdminAuth,
+  getAdminSession,
+  SESSION_TTL_MS,
+} from "../../security/auth";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const isAuthenticated = localStorage.getItem("eiforces_admin_auth") === "true";
+  // Lecture directe de sessionStorage à chaque rendu : la session est ainsi
+  // immédiatement prise en compte après la connexion ou la déconnexion.
+  const session = getAdminSession();
+  const [, setRevision] = useState(0);
 
-  if (!isAuthenticated && location.pathname !== "/admin/login") {
+  // Purge l'ancien marqueur booléen localStorage des versions précédentes.
+  useEffect(() => {
+    clearLegacyAdminAuth();
+  }, []);
+
+  // Déconnexion automatique à l'expiration de la session.
+  const expiresAt = session?.expiresAt;
+  useEffect(() => {
+    if (!expiresAt) return;
+    const remaining = expiresAt - Date.now();
+    if (remaining <= 0) {
+      clearAdminSession();
+      setRevision((r) => r + 1);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      clearAdminSession();
+      setRevision((r) => r + 1);
+    }, Math.min(remaining, SESSION_TTL_MS));
+    return () => window.clearTimeout(timer);
+  }, [expiresAt]);
+
+  const isAuthenticated = Boolean(session);
+  const isLoginPage = location.pathname === "/admin/login";
+
+  if (!isAuthenticated && !isLoginPage) {
     return <Navigate to="/admin/login" replace />;
   }
 
-  if (location.pathname === "/admin/login") {
+  if (isLoginPage) {
     return <Outlet />;
   }
 
   const handleLogout = () => {
-    localStorage.removeItem("eiforces_admin_auth");
+    clearAdminSession();
+    setRevision((r) => r + 1);
     navigate("/admin/login");
   };
 
@@ -32,13 +68,13 @@ export default function AdminLayout() {
       {/* Sidebar */}
       <aside className="w-full md:w-64 bg-gray-900 text-white shrink-0 md:min-h-screen border-r border-gray-800 flex flex-col">
         <div className="p-5 border-b border-gray-800">
-          <Link to="/" className="flex items-center gap-2 mb-2" target="_blank" title="Voir le site public">
+          <Link to="/" className="flex items-center gap-2 mb-2" target="_blank" rel="noopener noreferrer" title="Voir le site public">
             <ShieldAlert className="w-6 h-6 text-blue-500" />
             <span className="font-display font-bold text-lg">EIFORCES Admin</span>
           </Link>
           <div className="text-[10px] text-gray-500 uppercase tracking-widest font-mono">Portail Community Manager</div>
         </div>
-        
+
         <nav className="flex-1 p-4 space-y-1">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;

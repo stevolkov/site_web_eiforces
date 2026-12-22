@@ -1,6 +1,36 @@
 import { useState, useRef } from "react";
 import { Upload, Trash2, Link as LinkIcon, Video, Folder, CheckCircle } from "lucide-react";
 import { useMediaStore } from "../../content/store";
+import { sanitizeMediaUrl } from "../../security/url";
+
+const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 Mo, conforme à l'interface
+const MAX_TITLE_LENGTH = 255;
+
+const ALLOWED_TYPES: Record<string, { mime: string[]; extension: RegExp }> = {
+  photo: {
+    mime: ["image/jpeg", "image/png", "image/webp", "image/gif"],
+    extension: /\.(jpe?g|png|webp|gif)$/i,
+  },
+  video: {
+    mime: ["video/mp4", "video/webm"],
+    extension: /\.(mp4|webm)$/i,
+  },
+  document: {
+    mime: ["application/pdf"],
+    extension: /\.pdf$/i,
+  },
+};
+
+function classifyFile(file: File): "photo" | "video" | "document" | null {
+  if (file.size > MAX_FILE_SIZE || file.size === 0) return null;
+  const mime = (file.type || "").toLowerCase();
+  for (const [type, rules] of Object.entries(ALLOWED_TYPES)) {
+    if (rules.mime.includes(mime) && rules.extension.test(file.name)) {
+      return type as "photo" | "video" | "document";
+    }
+  }
+  return null;
+}
 
 export default function AdminMedia() {
   const { media, saveMedia } = useMediaStore();
@@ -15,7 +45,8 @@ export default function AdminMedia() {
   };
 
   const handleCopy = (id: number, url: string) => {
-    navigator.clipboard.writeText(url || window.location.origin + "/uploads/example.png");
+    const safeUrl = sanitizeMediaUrl(url) || window.location.origin + "/uploads/example.png";
+    navigator.clipboard?.writeText(safeUrl).catch(() => undefined);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
@@ -23,30 +54,43 @@ export default function AdminMedia() {
   const handleUpload = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const ArrayOfFiles = Array.from(files);
-    
-    const newMedias = ArrayOfFiles.map(file => {
-      let type = "document";
-      if (file.type.includes("image")) type = "photo";
-      if (file.type.includes("video")) type = "video";
-      
+    const accepted: File[] = [];
+    const rejected: string[] = [];
+
+    ArrayOfFiles.forEach((file) => {
+      const type = classifyFile(file);
+      if (!type) {
+        rejected.push(file.name);
+        return;
+      }
+      accepted.push(file);
+    });
+
+    const newMedias = accepted.map((file) => {
+      const type = classifyFile(file)!;
       const sizeKB = Math.round(file.size / 1024);
       const sizeStr = sizeKB > 1000 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${sizeKB} KB`;
-
       const url = type === "photo" ? URL.createObjectURL(file) : "";
 
       return {
         id: Date.now() + Math.random(),
-        title: file.name,
-        name: file.name,
+        title: file.name.slice(0, MAX_TITLE_LENGTH),
+        name: file.name.slice(0, MAX_TITLE_LENGTH),
         type,
         size: sizeStr,
         src: url,
         url,
-        date: new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+        date: new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" }),
       };
     });
 
-    saveMedia([...newMedias, ...media]);
+    if (newMedias.length > 0) saveMedia([...newMedias, ...media]);
+    if (rejected.length > 0) {
+      alert(
+        "Fichiers refusés (format autorisé : JPG, PNG, WEBP, GIF, MP4, WEBM, PDF — taille max 500 Mo) :\n" +
+          rejected.join("\n"),
+      );
+    }
   };
 
   const onDrag = (e: React.DragEvent) => {
@@ -71,7 +115,7 @@ export default function AdminMedia() {
   return (
     <div className="space-y-6">
       {/* Upload Zone */}
-      <div 
+      <div
         onDragEnter={onDrag}
         onDragLeave={onDrag}
         onDragOver={onDrag}
@@ -85,16 +129,20 @@ export default function AdminMedia() {
           <Upload className="w-6 h-6" />
         </div>
         <h3 className="font-bold text-gray-900 mb-1 text-lg">Cliquez ou glissez vos fichiers ici</h3>
-        <p className="text-sm text-gray-500">Formats supportés : JPG, PNG, MP4, PDF (Max: 500Mo)</p>
-        <input 
-          type="file" 
+        <p className="text-sm text-gray-500">Formats supportés : JPG, PNG, WEBP, GIF, MP4, WEBM, PDF (Max: 500Mo)</p>
+        <input
+          type="file"
           multiple
-          className="hidden" 
-          ref={fileInputRef} 
-          onChange={(e) => handleUpload(e.target.files)}
+          accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.pdf,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf"
+          className="hidden"
+          ref={fileInputRef}
+          onChange={(e) => {
+            handleUpload(e.target.files);
+            e.target.value = "";
+          }}
         />
       </div>
-      
+
       {/* Media Grid */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -111,6 +159,7 @@ export default function AdminMedia() {
              // Backward compatibility for old format vs new format
              const mTitle = item.title || item.name;
              const mUrl = item.src || item.url;
+             const safeUrl = sanitizeMediaUrl(mUrl);
              const mType = item.type;
              const mId = item.id || item.title;
 
@@ -118,25 +167,29 @@ export default function AdminMedia() {
             <div key={mId} className="group relative rounded-lg border border-gray-200 bg-white overflow-hidden shadow-sm hover:shadow-md transition">
               <div className="aspect-square bg-gray-50 flex items-center justify-center relative">
                 {mType === "photo" || mType === "image" ? (
-                  <img src={mUrl} alt={mTitle} className="w-full h-full object-cover" />
+                  safeUrl ? (
+                    <img src={safeUrl} alt={mTitle} className="w-full h-full object-cover" />
+                  ) : (
+                    <Folder className="w-10 h-10 text-gray-400" />
+                  )
                 ) : mType === "video" ? (
                   <Video className="w-10 h-10 text-gray-400" />
                 ) : (
                   <Folder className="w-10 h-10 text-gray-400" />
                 )}
-                
+
                 {/* Actions overlay */}
                 <div className="absolute inset-0 bg-gray-900/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                  <button 
+                  <button
                     onClick={() => handleCopy(mId, mUrl)}
-                    className="p-2.5 rounded-full bg-white text-gray-700 hover:text-blue-600 hover:scale-110 transition scale-90" 
+                    className="p-2.5 rounded-full bg-white text-gray-700 hover:text-blue-600 hover:scale-110 transition scale-90"
                     title="Copier le lien public"
                   >
                     {copiedId === mId ? <CheckCircle className="w-4 h-4 text-green-500" /> : <LinkIcon className="w-4 h-4" />}
                   </button>
-                  <button 
+                  <button
                     onClick={() => handleDelete(mId)}
-                    className="p-2.5 rounded-full bg-red-500 text-white hover:bg-red-600 hover:scale-110 transition scale-90" 
+                    className="p-2.5 rounded-full bg-red-500 text-white hover:bg-red-600 hover:scale-110 transition scale-90"
                     title="Supprimer"
                   >
                     <Trash2 className="w-4 h-4" />

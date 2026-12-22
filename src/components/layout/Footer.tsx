@@ -38,13 +38,18 @@ export default function Footer() {
               <div className="text-xs font-mono text-gray-600 uppercase tracking-wider mb-3 font-semibold">
                 Recevoir les communiqués & publications
               </div>
-              <form className="flex gap-2">
+              <form className="flex gap-2" onSubmit={(e) => e.preventDefault()}>
                 <input
                   type="email"
+                  name="newsletter-email"
+                  aria-label="Adresse e-mail pour recevoir les communiqués"
+                  autoComplete="email"
+                  required
+                  maxLength={254}
                   placeholder="votre@institution.org"
                   className="flex-1 min-w-0 bg-white border border-gray-200 rounded-md text-gray-900 text-sm placeholder:text-gray-400 px-3 py-2.5 focus:outline-none focus:border-gray-400 transition shadow-sm"
                 />
-                <button className="shrink-0 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 py-2.5 flex items-center gap-1.5 transition rounded-md shadow-sm">
+                <button type="submit" aria-label="S'inscrire aux communiqués" className="shrink-0 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 py-2.5 flex items-center gap-1.5 transition rounded-md shadow-sm">
                   <Send className="w-4 h-4" />
                 </button>
               </form>
@@ -183,7 +188,7 @@ function SocialLink({ href, label, children }: { href: string; label: string; ch
       href={href}
       aria-label={label}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className="w-9 h-9 rounded-md bg-white border border-gray-200 hover:bg-gray-900 flex items-center justify-center text-gray-600 hover:text-white text-xs font-mono font-bold transition shadow-sm"
     >
       {children}

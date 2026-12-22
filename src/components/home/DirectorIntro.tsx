@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { useTextsStore } from "../../content/store";
+import { sanitizeMediaUrl } from "../../security/url";
 
 export default function DirectorIntro() {
   const { texts } = useTextsStore();
@@ -13,7 +14,7 @@ export default function DirectorIntro() {
           className="w-48 sm:w-56 aspect-square rounded-2xl overflow-hidden shadow-md border border-blue-100 bg-gray-50 mb-6"
         >
           <img 
-            src={texts.dg_photo || "/images/gouvernance/dg_gb_eiforces.jpg"} 
+            src={sanitizeMediaUrl(texts.dg_photo, "/images/gouvernance/dg_gb_eiforces.jpg")}
             alt={texts.dg_name || "Général de brigade BITOTE André Patrice"} 
             className="w-full h-full object-cover"
           />

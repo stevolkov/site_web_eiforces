@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "hash:admin": "node scripts/generate-admin-hash.mjs",
+    "test:security": "node --test tests/security.test.ts",
+    "verify:security": "node scripts/verify-security-build.mjs"
   },
   "dependencies": {
-    "clsx": "^2.1.1",
     "framer-motion": "^12.42.2",
     "lucide-react": "^1.24.0",
     "react": "^19.2.7",
