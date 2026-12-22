@@ -1,13 +1,37 @@
-import { useState, useRef } from "react";
-import { Upload, Trash2, Link as LinkIcon, Video, Folder, CheckCircle, Loader2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  Check,
+  FileText,
+  FolderOpen,
+  Link as LinkIcon,
+  Loader2,
+  Search,
+  Trash2,
+  Upload,
+  Video,
+} from "lucide-react";
 import { useMediaStore } from "../../content/store";
 import { sanitizeMediaUrl } from "../../security/url";
 import { deleteMediaFile, uploadMediaFile } from "../../content/mediaStorage";
+import { Alert, Button, ConfirmDialog, EmptyState } from "./ui";
 
-const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 Mo, à aligner avec la limite du bucket Supabase
+const MAX_FILE_SIZE = 500 * 1024 * 1024;
 const MAX_TITLE_LENGTH = 255;
 
-const ALLOWED_TYPES: Record<string, { mime: string[]; extension: RegExp }> = {
+type MediaType = "photo" | "video" | "document";
+type MediaItem = {
+  id?: string | number;
+  title?: string;
+  name?: string;
+  type?: string;
+  size?: string;
+  src?: string;
+  url?: string;
+  storage_path?: string;
+  date?: string;
+};
+
+const ALLOWED_TYPES: Record<MediaType, { mime: string[]; extension: RegExp }> = {
   photo: {
     mime: ["image/jpeg", "image/png", "image/webp", "image/gif"],
     extension: /\.(jpe?g|png|webp|gif)$/i,
@@ -22,34 +46,59 @@ const ALLOWED_TYPES: Record<string, { mime: string[]; extension: RegExp }> = {
   },
 };
 
-function classifyFile(file: File): "photo" | "video" | "document" | null {
+function classifyFile(file: File): MediaType | null {
   if (file.size > MAX_FILE_SIZE || file.size === 0) return null;
-  const mime = (file.type || "").toLowerCase();
+  const mime = file.type.toLowerCase();
   for (const [type, rules] of Object.entries(ALLOWED_TYPES)) {
     if (rules.mime.includes(mime) && rules.extension.test(file.name)) {
-      return type as "photo" | "video" | "document";
+      return type as MediaType;
     }
   }
   return null;
 }
 
+function formatSize(size: number): string {
+  const sizeKB = Math.round(size / 1024);
+  return sizeKB > 1000 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${sizeKB} KB`;
+}
+
 export default function AdminMedia() {
   const { media, saveMedia } = useMediaStore();
   const [dragActive, setDragActive] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [copiedId, setCopiedId] = useState<string | number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | MediaType>("all");
+  const [copiedId, setCopiedId] = useState<string | number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<MediaItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleDelete = async (id: string | number, storagePath?: string) => {
-    if (!confirm("Supprimer ce fichier définitivement ?")) return;
+  const items = media as MediaItem[];
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return items.filter((item) => {
+      const type = item.type === "image" ? "photo" : item.type;
+      if (filter !== "all" && type !== filter) return false;
+      if (!search) return true;
+      return `${item.title || item.name || ""}`.toLowerCase().includes(search);
+    });
+  }, [filter, items, query]);
+
+  const handleDelete = async () => {
+    if (!pendingDelete || deleting) return;
+    setDeleting(true);
     setError(null);
     try {
-      if (storagePath) await deleteMediaFile(storagePath);
-      const ok = await saveMedia(media.filter((m: any) => (m.id || m.title) !== id));
-      if (!ok) setError("Impossible de mettre à jour la médiathèque dans Supabase.");
+      if (pendingDelete.storage_path) await deleteMediaFile(pendingDelete.storage_path);
+      const id = pendingDelete.id || pendingDelete.title;
+      const ok = await saveMedia(items.filter((item) => (item.id || item.title) !== id));
+      if (!ok) throw new Error("Impossible d'enregistrer la modification de la médiathèque.");
+      setPendingDelete(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Suppression du fichier impossible.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -60,9 +109,9 @@ export default function AdminMedia() {
       return;
     }
     try {
-      await navigator.clipboard?.writeText(safeUrl);
+      await navigator.clipboard.writeText(safeUrl);
       setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
+      window.setTimeout(() => setCopiedId(null), 2000);
     } catch {
       setError("Copie impossible : le presse-papiers n'est pas accessible.");
     }
@@ -71,34 +120,27 @@ export default function AdminMedia() {
   const handleUpload = async (files: FileList | null) => {
     if (!files || files.length === 0 || uploading) return;
     setError(null);
-    const fileArray = Array.from(files);
     const accepted: File[] = [];
     const rejected: string[] = [];
-
-    fileArray.forEach((file) => {
-      if (!classifyFile(file)) {
-        rejected.push(file.name);
-        return;
-      }
-      accepted.push(file);
+    Array.from(files).forEach((file) => {
+      if (classifyFile(file)) accepted.push(file);
+      else rejected.push(file.name);
     });
 
     if (rejected.length > 0) {
       setError(
-        "Fichiers refusés (format autorisé : JPG, PNG, WEBP, GIF, MP4, WEBM, PDF — taille max 500 Mo) : " +
-          rejected.join(", "),
+        `Fichiers refusés : ${rejected.join(", ")}. Formats acceptés : JPG, PNG, WEBP, GIF, MP4, WEBM, PDF (500 Mo maximum).`,
       );
     }
     if (accepted.length === 0) return;
 
     setUploading(true);
-    const uploaded: any[] = [];
+    const uploaded: MediaItem[] = [];
     const failures: string[] = [];
     try {
       for (const file of accepted) {
-        const type = classifyFile(file)!;
-        const sizeKB = Math.round(file.size / 1024);
-        const sizeStr = sizeKB > 1000 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${sizeKB} KB`;
+        const type = classifyFile(file);
+        if (!type) continue;
         try {
           const { publicUrl, storagePath } = await uploadMediaFile(file);
           uploaded.push({
@@ -106,7 +148,7 @@ export default function AdminMedia() {
             title: file.name.slice(0, MAX_TITLE_LENGTH),
             name: file.name.slice(0, MAX_TITLE_LENGTH),
             type,
-            size: sizeStr,
+            size: formatSize(file.size),
             src: publicUrl,
             url: publicUrl,
             storage_path: storagePath,
@@ -118,11 +160,11 @@ export default function AdminMedia() {
       }
 
       if (uploaded.length > 0) {
-        const ok = await saveMedia([...uploaded, ...media]);
-        if (!ok) failures.push("Enregistrement des métadonnées dans Supabase");
+        const ok = await saveMedia([...uploaded, ...items]);
+        if (!ok) failures.push("Enregistrement des métadonnées");
       }
       if (failures.length > 0) {
-        setError("Échec du téléversement : " + failures.join(" · "));
+        setError(`Échec du téléversement : ${failures.join(" · ")}`);
       }
     } finally {
       setUploading(false);
@@ -130,131 +172,199 @@ export default function AdminMedia() {
     }
   };
 
-  const onDrag = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
+  const handleDrop = (event: React.DragEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setDragActive(false);
+    void handleUpload(event.dataTransfer.files);
   };
 
-  const onDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      void handleUpload(e.dataTransfer.files);
-    }
-  };
+  const filterOptions: { id: "all" | MediaType; label: string }[] = [
+    { id: "all", label: "Tous" },
+    { id: "photo", label: "Images" },
+    { id: "video", label: "Vidéos" },
+    { id: "document", label: "Documents" },
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {error && (
-        <div role="alert" className="rounded-md bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">
+        <Alert variant="error" onDismiss={() => setError(null)}>
           {error}
-        </div>
+        </Alert>
       )}
 
-      {/* Upload Zone */}
-      <div
-        onDragEnter={onDrag}
-        onDragLeave={onDrag}
-        onDragOver={onDrag}
-        onDrop={onDrop}
-        onClick={() => { if (!uploading) fileInputRef.current?.click(); }}
-        className={`rounded-lg shadow-sm border-2 border-dashed p-10 text-center transition cursor-pointer ${
-          dragActive ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-white hover:bg-gray-50"
-        } ${uploading ? "opacity-70 cursor-wait" : ""}`}
-      >
-        <div className={`w-14 h-14 mx-auto mb-4 rounded-full flex items-center justify-center ${dragActive ? "bg-blue-100 text-blue-600" : "bg-gray-100 text-gray-500"}`}>
-          {uploading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Upload className="w-6 h-6" />}
+      <section className="adm-panel overflow-hidden" aria-labelledby="media-upload-title">
+        <div
+          onDragEnter={(event) => {
+            event.preventDefault();
+            setDragActive(true);
+          }}
+          onDragOver={(event) => event.preventDefault()}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={handleDrop}
+          className={`m-4 flex min-h-40 flex-col items-center justify-center rounded-md border border-dashed px-5 py-8 text-center transition-colors sm:m-5 ${
+            dragActive ? "border-[#1739aa] bg-[#eef4ff]" : "border-[#cbd1dc] bg-[#fafbfc]"
+          } ${uploading ? "cursor-wait opacity-70" : "cursor-pointer"}`}
+          onClick={() => {
+            if (!uploading) fileInputRef.current?.click();
+          }}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              if (!uploading) fileInputRef.current?.click();
+            }
+          }}
+          aria-label="Téléverser des fichiers"
+        >
+          {uploading ? (
+            <Loader2 className="adm-spin h-6 w-6 text-[#1739aa]" aria-hidden="true" />
+          ) : (
+            <Upload className="h-6 w-6 text-[#525a74]" aria-hidden="true" />
+          )}
+          <h2 id="media-upload-title" className="mt-3 text-[14px] font-semibold text-ink-900">
+            {uploading ? "Téléversement en cours…" : "Ajouter des fichiers"}
+          </h2>
+          <p className="mt-1 text-[12.5px] text-ink-500">
+            Glissez-déposez ou sélectionnez des fichiers. JPG, PNG, WEBP, GIF, MP4, WEBM ou PDF, 500 Mo maximum.
+          </p>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            disabled={uploading}
+            accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.pdf,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf"
+            className="hidden"
+            onChange={(event) => void handleUpload(event.target.files)}
+          />
         </div>
-        <h3 className="font-bold text-gray-900 mb-1 text-lg">
-          {uploading ? "Téléversement vers Supabase Storage…" : "Cliquez ou glissez vos fichiers ici"}
-        </h3>
-        <p className="text-sm text-gray-500">Formats supportés : JPG, PNG, WEBP, GIF, MP4, WEBM, PDF (Max: 500Mo)</p>
-        <input
-          type="file"
-          multiple
-          disabled={uploading}
-          accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.pdf,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf"
-          className="hidden"
-          ref={fileInputRef}
-          onChange={(e) => { void handleUpload(e.target.files); }}
-        />
-      </div>
+      </section>
 
-      {/* Media Grid */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <h2 className="font-bold text-gray-800">Fichiers récents</h2>
-          <div className="flex gap-2">
-            <span className="px-3 py-1.5 rounded bg-blue-50 text-xs font-bold text-blue-700 cursor-pointer border border-blue-200">Tout</span>
-            <span className="px-3 py-1.5 rounded border border-gray-200 text-xs font-semibold text-gray-600 cursor-pointer hover:bg-gray-50">Images</span>
-            <span className="px-3 py-1.5 rounded border border-gray-200 text-xs font-semibold text-gray-600 cursor-pointer hover:bg-gray-50">Vidéos</span>
+      <section className="adm-panel overflow-hidden" aria-labelledby="media-list-title">
+        <div className="flex flex-col gap-3 border-b border-[#e5e8ee] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div>
+            <h2 id="media-list-title" className="text-[15px] font-semibold text-ink-900">
+              Fichiers
+            </h2>
+            <p className="mt-0.5 text-[12px] text-ink-500">
+              {items.length} fichier{items.length > 1 ? "s" : ""} disponible{items.length > 1 ? "s" : ""}
+            </p>
+          </div>
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Rechercher un fichier…"
+              aria-label="Rechercher un fichier"
+              className="adm-input pl-9"
+            />
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {media.map((item: any) => {
-             // Compatibilité ancien format vs nouveau format
-             const mTitle = item.title || item.name;
-             const mUrl = item.src || item.url;
-             const safeUrl = sanitizeMediaUrl(mUrl);
-             const mType = item.type;
-             const mId = item.id || item.title;
-
-             return (
-            <div key={mId} className="group relative rounded-lg border border-gray-200 bg-white overflow-hidden shadow-sm hover:shadow-md transition">
-              <div className="aspect-square bg-gray-50 flex items-center justify-center relative">
-                {mType === "photo" || mType === "image" ? (
-                  safeUrl ? (
-                    <img src={safeUrl} alt={mTitle} className="w-full h-full object-cover" />
-                  ) : (
-                    <Folder className="w-10 h-10 text-gray-400" />
-                  )
-                ) : mType === "video" ? (
-                  <Video className="w-10 h-10 text-gray-400" />
-                ) : (
-                  <Folder className="w-10 h-10 text-gray-400" />
-                )}
-
-                {/* Actions overlay */}
-                <div className="absolute inset-0 bg-gray-900/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                  <button
-                    onClick={() => { void handleCopy(mId, mUrl); }}
-                    className="p-2.5 rounded-full bg-white text-gray-700 hover:text-blue-600 hover:scale-110 transition scale-90"
-                    title="Copier le lien public"
-                  >
-                    {copiedId === mId ? <CheckCircle className="w-4 h-4 text-green-500" /> : <LinkIcon className="w-4 h-4" />}
-                  </button>
-                  <button
-                    onClick={() => { void handleDelete(mId, item.storage_path); }}
-                    className="p-2.5 rounded-full bg-red-500 text-white hover:bg-red-600 hover:scale-110 transition scale-90"
-                    title="Supprimer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-              <div className="p-3">
-                <p className="text-xs font-medium text-gray-900 truncate" title={mTitle}>{mTitle}</p>
-                <div className="flex items-center justify-between mt-1.5 text-[10px] text-gray-500 font-medium">
-                  <span className="uppercase px-1.5 py-0.5 bg-gray-100 rounded text-gray-600">{mType}</span>
-                  <span>{item.size || "Média web"}</span>
-                </div>
-              </div>
-            </div>
-          )})}
-          {media.length === 0 && (
-             <div className="col-span-full py-12 text-center text-gray-500 text-sm">
-                Aucun fichier média trouvé. Uploadez-en un ci-dessus !
-             </div>
-          )}
+        <div className="flex gap-1 overflow-x-auto border-b border-[#e5e8ee] px-4 py-2 sm:px-5">
+          {filterOptions.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => setFilter(option.id)}
+              aria-pressed={filter === option.id}
+              className={`rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+                filter === option.id
+                  ? "bg-[#eef4ff] text-[#1739aa]"
+                  : "text-ink-600 hover:bg-[#f4f5f8] hover:text-ink-900"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
-      </div>
+
+        {items.length === 0 ? (
+          <EmptyState
+            icon={FolderOpen}
+            title="Aucun fichier"
+            description="Ajoutez un fichier avec la zone ci-dessus."
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            compact
+            icon={Search}
+            title="Aucun résultat"
+            description="Modifiez la recherche ou le filtre sélectionné."
+          />
+        ) : (
+          <ul className="grid grid-cols-1 gap-px bg-[#e5e8ee] sm:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((item, index) => {
+              const title = item.title || item.name || "Sans titre";
+              const id = item.id || item.title || index;
+              const url = item.src || item.url || "";
+              const safeUrl = sanitizeMediaUrl(url);
+              const type = item.type === "image" ? "photo" : item.type;
+              const Icon = type === "video" ? Video : type === "document" ? FileText : FolderOpen;
+              return (
+                <li key={id} className="bg-white p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-14 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[#e5e8ee] bg-[#f6f7f9]">
+                      {type === "photo" && safeUrl ? (
+                        <img src={safeUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                      ) : (
+                        <Icon className="h-5 w-5 text-ink-400" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13.5px] font-medium text-ink-900" title={title}>
+                        {title}
+                      </p>
+                      <p className="mt-1 text-[12px] text-ink-500">
+                        {type === "photo" ? "Image" : type === "video" ? "Vidéo" : "Document"}
+                        {item.size ? ` · ${item.size}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-end gap-1 border-t border-[#eef0f4] pt-2">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={copiedId === id ? <Check /> : <LinkIcon />}
+                      onClick={() => void handleCopy(id, url)}
+                    >
+                      {copiedId === id ? "Lien copié" : "Copier le lien"}
+                    </Button>
+                    <button
+                      type="button"
+                      className="adm-icon-btn adm-icon-danger"
+                      onClick={() => setPendingDelete(item)}
+                      aria-label={`Supprimer ${title}`}
+                      title="Supprimer"
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Supprimer ce fichier ?"
+        description={
+          pendingDelete
+            ? `Le fichier « ${pendingDelete.title || pendingDelete.name || "Sans titre"} » sera supprimé définitivement de la médiathèque.`
+            : undefined
+        }
+        confirmLabel="Supprimer"
+        cancelLabel="Annuler"
+        loading={deleting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

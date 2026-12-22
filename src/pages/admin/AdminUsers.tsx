@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw, Search, Users } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getCurrentAdmin, type AdminProfile } from "../../security/auth";
+import { Alert, Badge, Button, EmptyState, Skeleton, formatDate } from "./ui";
 
 type ProfileRow = {
   id: string;
@@ -17,16 +18,22 @@ const ROLES: { value: ProfileRow["role"]; label: string }[] = [
   { value: "viewer", label: "Lecture seule" },
 ];
 
+function roleLabel(role: ProfileRow["role"]): string {
+  return ROLES.find((item) => item.value === role)?.label ?? role;
+}
+
 export default function AdminUsers() {
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [current, setCurrent] = useState<AdminProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"all" | ProfileRow["role"]>("all");
 
   const loadProfiles = useCallback(async () => {
     if (!supabase) {
-      setError("Supabase n'est pas configuré.");
+      setError("La connexion aux données n'est pas configurée.");
       setLoading(false);
       return;
     }
@@ -64,79 +71,153 @@ export default function AdminUsers() {
       return;
     }
     setProfiles((prev) => prev.map((row) => (row.id === id ? { ...row, role } : row)));
-    setNotice("Rôle mis à jour.");
+    setNotice(`Rôle mis à jour : ${roleLabel(role)}.`);
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-            <Users className="w-5 h-5 text-blue-600" /> Utilisateurs & rôles
-          </h2>
-          <p className="text-sm text-gray-500 mt-1">
-            Créez les comptes dans Supabase (Authentication → Users), puis attribuez ici le rôle
-            <strong> Administrateur</strong> ou <strong>Éditeur</strong>. Les comptes « Lecture seule » n'ont pas accès au back-office.
-          </p>
-        </div>
-        <button
-          onClick={() => { void loadProfiles(); }}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 shrink-0"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          Actualiser
-        </button>
-      </div>
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return profiles.filter((profile) => {
+      if (roleFilter !== "all" && profile.role !== roleFilter) return false;
+      if (!search) return true;
+      return `${profile.username || ""} ${profile.email || ""}`.toLowerCase().includes(search);
+    });
+  }, [profiles, query, roleFilter]);
 
+  return (
+    <div className="space-y-5">
       {error && (
-        <div role="alert" className="rounded-md bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">
+        <Alert variant="error" onDismiss={() => setError(null)}>
           {error}
-        </div>
+        </Alert>
       )}
       {notice && (
-        <div className="rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3">
+        <Alert variant="success" onDismiss={() => setNotice(null)}>
           {notice}
-        </div>
+        </Alert>
       )}
 
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-        {loading ? (
-          <div className="p-10 text-center text-sm text-gray-500">Chargement…</div>
-        ) : profiles.length === 0 ? (
-          <div className="p-10 text-center text-sm text-gray-500">
-            Aucun profil visible. Créez un utilisateur dans Supabase puis rechargez cette page.
+      <section className="adm-panel overflow-hidden" aria-labelledby="users-title">
+        <div className="flex flex-col gap-3 border-b border-[#e5e8ee] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div>
+            <h2 id="users-title" className="text-[15px] font-semibold text-ink-900">
+              Comptes autorisés
+            </h2>
+            <p className="mt-0.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-500">
+              Les comptes sont créés par un administrateur technique. Cette page permet d'attribuer leurs rôles.
+            </p>
           </div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {profiles.map((profile) => {
-              const isSelf = current?.id === profile.id;
-              return (
-                <div key={profile.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <div className="text-sm font-semibold text-gray-900">
-                      {profile.username || profile.email || profile.id}
-                      {isSelf && <span className="ml-2 text-[10px] uppercase tracking-wider bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">Vous</span>}
-                    </div>
-                    <div className="text-xs text-gray-500">{profile.email || "—"}</div>
-                  </div>
-                  <select
-                    value={profile.role}
-                    disabled={isSelf}
-                    onChange={(e) => { void updateRole(profile.id, e.target.value as ProfileRow["role"]); }}
-                    title={isSelf ? "Vous ne pouvez pas modifier votre propre rôle ici." : "Modifier le rôle"}
-                    className="rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r.value} value={r.value}>{r.label}</option>
-                    ))}
-                  </select>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<RefreshCw className={loading ? "adm-spin" : ""} />}
+            loading={loading}
+            onClick={() => void loadProfiles()}
+          >
+            Actualiser
+          </Button>
+        </div>
+
+        <div className="grid gap-3 border-b border-[#e5e8ee] px-4 py-3 sm:grid-cols-[minmax(0,1fr)_220px] sm:px-5">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Rechercher un compte…"
+              aria-label="Rechercher un compte"
+              className="adm-input pl-9"
+            />
+          </div>
+          <select
+            value={roleFilter}
+            onChange={(event) => setRoleFilter(event.target.value as "all" | ProfileRow["role"])}
+            aria-label="Filtrer par rôle"
+            className="adm-select"
+          >
+            <option value="all">Tous les rôles</option>
+            {ROLES.map((role) => (
+              <option key={role.value} value={role.value}>
+                {role.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {loading ? (
+          <div className="divide-y divide-[#eef0f4]">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5">
+                <div className="flex-1">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="mt-2 h-3 w-56" />
                 </div>
-              );
-            })}
+                <Skeleton className="h-9 w-40" />
+              </div>
+            ))}
+          </div>
+        ) : profiles.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="Aucun compte visible"
+            description="Les comptes autorisés apparaîtront ici après leur création."
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            compact
+            icon={Search}
+            title="Aucun compte trouvé"
+            description="Modifiez la recherche ou le filtre de rôle."
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#e5e8ee] bg-[#fafbfc] text-[11.5px] font-medium uppercase tracking-[0.04em] text-ink-500">
+                  <th scope="col" className="px-4 py-2.5 sm:px-5">Compte</th>
+                  <th scope="col" className="px-4 py-2.5">Ajouté le</th>
+                  <th scope="col" className="px-4 py-2.5">Rôle</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#eef0f4]">
+                {filtered.map((profile) => {
+                  const isSelf = current?.id === profile.id;
+                  return (
+                    <tr key={profile.id} className="hover:bg-[#fafbfc]">
+                      <td className="px-4 py-3.5 sm:px-5">
+                        <div className="flex items-center gap-2">
+                          <p className="text-[13.5px] font-medium text-ink-900">
+                            {profile.username || profile.email || profile.id}
+                          </p>
+                          {isSelf && <Badge tone="blue">Vous</Badge>}
+                        </div>
+                        <p className="mt-0.5 text-[12px] text-ink-500">{profile.email || "Adresse indisponible"}</p>
+                      </td>
+                      <td className="px-4 py-3.5 text-[12.5px] text-ink-600">{formatDate(profile.created_at)}</td>
+                      <td className="px-4 py-3.5">
+                        <select
+                          value={profile.role}
+                          disabled={isSelf}
+                          onChange={(event) => void updateRole(profile.id, event.target.value as ProfileRow["role"])}
+                          aria-label={`Rôle de ${profile.username || profile.email || "ce compte"}`}
+                          title={isSelf ? "Vous ne pouvez pas modifier votre propre rôle." : "Modifier le rôle"}
+                          className="adm-select max-w-[210px]"
+                        >
+                          {ROLES.map((role) => (
+                            <option key={role.value} value={role.value}>
+                              {role.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

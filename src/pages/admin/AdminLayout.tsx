@@ -1,20 +1,215 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Outlet, Navigate, Link, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, Image as ImageIcon, FileText, ShieldAlert, Users, LayoutDashboard, Inbox, RefreshCw } from "lucide-react";
+import {
+  ExternalLink,
+  FileText,
+  Image as ImageIcon,
+  Inbox,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  RefreshCw,
+  ShieldAlert,
+  Users,
+  X,
+} from "lucide-react";
 import {
   getCurrentAdmin,
   onAdminAuthChange,
   signOutAdmin,
   type AdminProfile,
 } from "../../security/auth";
-import { loadAllContent, useContentStatus } from "../../content/store";
+import { clearSaveError, loadAllContent, useContentStatus } from "../../content/store";
+import { AdminChromeContext, Alert, Button, ConfirmDialog, Spinner } from "./ui";
+
+const PAGE_META: Record<string, { title: string; description: string }> = {
+  "/admin": {
+    title: "Tableau de bord",
+    description: "Vue d'ensemble des contenus, des messages et de l'activité récente.",
+  },
+  "/admin/contenu": {
+    title: "Contenus du site",
+    description: "Modifiez les textes et les contenus publiés sur le site public.",
+  },
+  "/admin/medias": {
+    title: "Médiathèque",
+    description: "Téléversez et organisez les images, vidéos et documents du site.",
+  },
+  "/admin/messages": {
+    title: "Messages & formulaires",
+    description: "Consultez les demandes de contact, les signalements et les abonnés à la lettre d'information.",
+  },
+  "/admin/utilisateurs": {
+    title: "Utilisateurs & rôles",
+    description: "Attribuez un rôle aux comptes autorisés à accéder à l'administration.",
+  },
+};
+
+type GuardIntent = { kind: "navigate"; path: string } | { kind: "logout" };
+
+function getInitials(profile: AdminProfile): string {
+  const base = (profile.username || profile.email || "AD").replace(/[^A-Za-zÀ-ÿ0-9]+/g, " ").trim();
+  if (!base) return "AD";
+  const parts = base.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function FullScreenLoader({ label }: { label: string }) {
+  return (
+    <div
+      className="adm-scope flex min-h-screen items-center justify-center bg-[#f6f7f9] px-4"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex flex-col items-center gap-4 text-center">
+        <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#e5e8ee] bg-white p-1.5 shadow-sm">
+          <img src="/logo.png" alt="" className="h-full w-full object-contain" />
+        </div>
+        <div className="flex items-center gap-2 text-[13px] text-ink-600">
+          <Spinner className="h-4 w-4 text-[#1739aa]" />
+          <span>{label}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SidebarContent({
+  profile,
+  pathname,
+  onNavigate,
+  onLogout,
+  onClose,
+}: {
+  profile: AdminProfile;
+  pathname: string;
+  onNavigate: (event: ReactMouseEvent<HTMLAnchorElement>, path: string) => void;
+  onLogout: () => void;
+  onClose?: () => void;
+}) {
+  const navItems = [
+    { name: "Tableau de bord", path: "/admin", icon: LayoutDashboard },
+    { name: "Contenus du site", path: "/admin/contenu", icon: FileText },
+    { name: "Médiathèque", path: "/admin/medias", icon: ImageIcon },
+    { name: "Messages & formulaires", path: "/admin/messages", icon: Inbox },
+    ...(profile.role === "admin"
+      ? [{ name: "Utilisateurs & rôles", path: "/admin/utilisateurs", icon: Users }]
+      : []),
+  ];
+
+  return (
+    <>
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/[0.07] px-4">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white p-1">
+          <img src="/logo.png" alt="" className="h-full w-full object-contain" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-semibold leading-tight tracking-[-0.01em] text-white">EIFORCES</div>
+          <div className="mt-0.5 text-[11.5px] leading-tight text-ink-400">Administration du site</div>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+            aria-label="Fermer le menu"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <nav aria-label="Navigation de l'administration" className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+        <p className="px-3 pb-2 text-[11.5px] font-medium text-ink-500">Gestion</p>
+        <ul className="space-y-0.5">
+          {navItems.map((item) => {
+            const active =
+              item.path === "/admin"
+                ? pathname === "/admin"
+                : pathname === item.path || pathname.startsWith(`${item.path}/`);
+            return (
+              <li key={item.path}>
+                <Link
+                  to={item.path}
+                  aria-current={active ? "page" : undefined}
+                  onClick={(event) => onNavigate(event, item.path)}
+                  className={`group flex items-center gap-3 rounded-md px-3 py-2 text-[13.5px] font-medium transition-colors ${
+                    active
+                      ? "bg-white/[0.09] text-white"
+                      : "text-ink-300 hover:bg-white/[0.05] hover:text-white"
+                  }`}
+                >
+                  <item.icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? "text-[#a7bdff]" : "text-ink-400 group-hover:text-ink-200"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{item.name}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <div className="shrink-0 border-t border-white/[0.07] p-3">
+        <div className="flex items-center gap-3 px-2 py-2">
+          <div
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[11px] font-semibold text-white"
+            aria-hidden="true"
+          >
+            {getInitials(profile)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-medium text-white">
+              {profile.username || profile.email || "Administrateur"}
+            </p>
+            <p className="truncate text-[11.5px] text-ink-400">
+              {profile.role === "admin" ? "Administrateur" : "Éditeur"}
+              {profile.username && profile.email ? ` · ${profile.email}` : ""}
+            </p>
+          </div>
+        </div>
+        <div className="mt-1 flex items-center gap-1">
+          <Link
+            to="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2.5 py-2 text-[12.5px] font-medium text-ink-300 transition-colors hover:bg-white/[0.05] hover:text-white"
+          >
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">Voir le site public</span>
+          </Link>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-300 transition-colors hover:bg-white/[0.05] hover:text-white"
+            aria-label="Se déconnecter"
+            title="Se déconnecter"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
 
 export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [profile, setProfile] = useState<AdminProfile | null>(null);
   const [checking, setChecking] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [guardIntent, setGuardIntent] = useState<GuardIntent | null>(null);
   const contentStatus = useContentStatus();
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const chromeValue = useMemo(() => ({ setDirty }), []);
+
+  const pathname = location.pathname.replace(/\/+$/, "") || "/";
 
   useEffect(() => {
     let active = true;
@@ -38,21 +233,82 @@ export default function AdminLayout() {
     if (profile) void loadAllContent();
   }, [profile]);
 
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const drawer = mobileDrawerRef.current;
+    const getFocusable = () =>
+      drawer
+        ? Array.from(drawer.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'))
+        : [];
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = getFocusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    const focusTimer = window.setTimeout(() => getFocusable()[0]?.focus(), 20);
+    document.addEventListener("keydown", handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen]);
+
   const handleLogout = async () => {
     await signOutAdmin();
     setProfile(null);
+    setDirty(false);
     navigate("/admin/login", { replace: true });
   };
 
+  const requestLogout = () => {
+    if (dirty) setGuardIntent({ kind: "logout" });
+    else void handleLogout();
+  };
+
+  const handleNavigate = (event: ReactMouseEvent<HTMLAnchorElement>, path: string) => {
+    setMobileOpen(false);
+    if (dirty && pathname !== path) {
+      event.preventDefault();
+      setGuardIntent({ kind: "navigate", path });
+    }
+  };
+
+  const confirmGuard = () => {
+    const intent = guardIntent;
+    if (!intent) return;
+    setGuardIntent(null);
+    setDirty(false);
+    if (intent.kind === "navigate") navigate(intent.path);
+    else void handleLogout();
+  };
+
   if (checking) {
-    return (
-      <div className="min-h-screen bg-gray-50 grid place-items-center text-sm text-gray-500">
-        Vérification de la session…
-      </div>
-    );
+    return <FullScreenLoader label="Vérification de la session…" />;
   }
 
-  const isLoginPage = location.pathname === "/admin/login";
+  const isLoginPage = pathname === "/admin/login";
 
   if (!profile && !isLoginPage) {
     return <Navigate to="/admin/login" replace />;
@@ -71,118 +327,143 @@ export default function AdminLayout() {
   }
 
   if (!contentStatus.ready && !contentStatus.error) {
-    return (
-      <div className="min-h-screen bg-gray-50 grid place-items-center">
-        <div className="text-center text-sm text-gray-500">
-          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-3 text-blue-600" />
-          Chargement du contenu depuis Supabase…
-        </div>
-      </div>
-    );
+    return <FullScreenLoader label="Chargement des contenus du site…" />;
   }
 
   if (contentStatus.error && !contentStatus.ready) {
     return (
-      <div className="min-h-screen bg-gray-50 grid place-items-center p-4">
-        <div className="max-w-md w-full bg-white border border-red-200 rounded-xl p-6 text-center space-y-4">
-          <ShieldAlert className="w-8 h-8 text-red-500 mx-auto" />
-          <div>
-            <h1 className="font-bold text-gray-900">Impossible de charger le contenu</h1>
-            <p className="text-sm text-gray-500 mt-1 break-words">{contentStatus.error}</p>
+      <div className="adm-scope flex min-h-screen items-center justify-center bg-[#f6f7f9] px-4 py-10">
+        <div className="adm-panel w-full max-w-md p-6 text-center">
+          <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#fef2f2] text-[#b91c1c]">
+            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div className="flex justify-center gap-3">
-            <button
-              onClick={() => { void loadAllContent(true); }}
-              className="px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
-            >
+          <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-ink-900">
+            Impossible de charger les contenus
+          </h1>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-ink-500">
+            La connexion aux données a échoué. Vérifiez votre connexion réseau, puis réessayez.
+          </p>
+          {contentStatus.error && (
+            <p className="mt-3 break-words rounded-md border border-[#e5e8ee] bg-[#f6f7f9] px-3 py-2 text-left text-[12px] text-ink-600">
+              {contentStatus.error}
+            </p>
+          )}
+          <div className="mt-5 flex flex-col-reverse justify-center gap-2 sm:flex-row">
+            <Button variant="secondary" icon={<LogOut />} onClick={() => { void handleLogout(); }}>
+              Se déconnecter
+            </Button>
+            <Button variant="primary" icon={<RefreshCw />} onClick={() => { void loadAllContent(true); }}>
               Réessayer
-            </button>
-            <button
-              onClick={() => { void handleLogout(); }}
-              className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition"
-            >
-              Déconnexion
-            </button>
+            </Button>
           </div>
         </div>
       </div>
     );
   }
 
-  const navItems = [
-    { name: "Tableau de bord", path: "/admin", icon: LayoutDashboard },
-    { name: "Contenus & Textes", path: "/admin/contenu", icon: FileText },
-    { name: "Médiathèque", path: "/admin/medias", icon: ImageIcon },
-    { name: "Messages & formulaires", path: "/admin/messages", icon: Inbox },
-    ...(profile.role === "admin" ? [{ name: "Utilisateurs", path: "/admin/utilisateurs", icon: Users }] : []),
-  ];
+  const meta = PAGE_META[pathname] ?? { title: "Administration", description: "" };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-gray-900 text-white shrink-0 md:min-h-screen border-r border-gray-800 flex flex-col">
-        <div className="p-5 border-b border-gray-800">
-          <Link to="/" className="flex items-center gap-2 mb-2" target="_blank" rel="noopener noreferrer" title="Voir le site public">
-            <ShieldAlert className="w-6 h-6 text-blue-500" />
-            <span className="font-display font-bold text-lg">EIFORCES Admin</span>
-          </Link>
-          <div className="text-[10px] text-gray-500 uppercase tracking-widest font-mono">Portail Community Manager</div>
-        </div>
+    <AdminChromeContext.Provider value={chromeValue}>
+      <div className="adm-scope min-h-screen bg-[#f6f7f9]">
+        {/* Barre latérale fixe (bureau) */}
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-white/[0.06] bg-[#101423] lg:w-64 md:flex">
+          <SidebarContent
+            profile={profile}
+            pathname={pathname}
+            onNavigate={handleNavigate}
+            onLogout={requestLogout}
+          />
+        </aside>
 
-        <nav className="flex-1 p-4 space-y-1">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            return (
-              <Link
-                key={item.name}
-                to={item.path}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  isActive ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-800"
-                }`}
-              >
-                <item.icon className="w-4 h-4 shrink-0" />
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="p-4 border-t border-gray-800">
-          <button
-            onClick={() => { void handleLogout(); }}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors w-full text-left"
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            Déconnexion
-          </button>
-        </div>
-      </aside>
-
-      {/* Main content */}
-      <main className="flex-1 overflow-x-hidden">
-        <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-gray-800 font-display">
-            {navItems.find((i) => i.path === location.pathname)?.name || "Administration"}
-          </h1>
-          <div className="flex items-center gap-3">
-            <div className="text-right hidden sm:block">
-              <div className="text-xs font-semibold text-gray-700">{profile.email || profile.username || "Administrateur"}</div>
-              <div className="text-[10px] uppercase tracking-wider text-gray-400">{profile.role === "admin" ? "Administrateur" : "Éditeur"}</div>
-            </div>
-            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs uppercase">
-              {(profile.username || profile.email || "CM").slice(0, 2)}
+        {/* Tiroir de navigation (mobile et tablette) */}
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 md:hidden">
+            <div
+              className="adm-fade-in absolute inset-0 bg-[#0d0f18]/55"
+              onClick={() => setMobileOpen(false)}
+              aria-hidden="true"
+            />
+            <div
+              ref={mobileDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation de l'administration"
+              className="adm-fade-in absolute inset-y-0 left-0 flex w-72 max-w-[86vw] flex-col bg-[#101423] shadow-xl"
+            >
+              <SidebarContent
+                profile={profile}
+                pathname={pathname}
+                onNavigate={handleNavigate}
+                onLogout={requestLogout}
+                onClose={() => setMobileOpen(false)}
+              />
             </div>
           </div>
-        </header>
-        <div className="p-6">
-          {contentStatus.lastSaveError && (
-            <div role="alert" className="mb-4 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">
-              {contentStatus.lastSaveError}
+        )}
+
+        <div className="flex min-h-screen min-w-0 flex-col md:pl-60 lg:pl-64">
+          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#e5e8ee] bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="adm-icon-btn -ml-1.5 md:hidden"
+              aria-label="Ouvrir le menu de navigation"
+            >
+              <Menu />
+            </button>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-[22px] font-semibold leading-[1.15] tracking-[-0.015em] text-ink-900">
+                {meta.title}
+              </h1>
+              {meta.description && (
+                <p className="mt-0.5 hidden truncate text-[12.5px] leading-tight text-ink-500 sm:block">
+                  {meta.description}
+                </p>
+              )}
             </div>
-          )}
-          <Outlet />
+            <div className="flex shrink-0 items-center gap-2">
+              {dirty && (
+                <span className="hidden items-center gap-2 rounded-md border border-[#fde68a] bg-[#fffbeb] px-2.5 py-1 text-[12px] font-medium text-[#92400e] lg:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#d97706]" aria-hidden="true" />
+                  Modifications non enregistrées
+                </span>
+              )}
+              <Link
+                to="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="adm-btn adm-btn-secondary adm-btn-sm hidden sm:inline-flex"
+              >
+                <ExternalLink aria-hidden="true" />
+                <span>Voir le site</span>
+              </Link>
+            </div>
+          </header>
+
+          <main className="min-w-0 flex-1">
+            <div className="mx-auto w-full max-w-[1480px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+              {contentStatus.lastSaveError && (
+                <Alert variant="error" className="mb-5" onDismiss={clearSaveError}>
+                  {contentStatus.lastSaveError}
+                </Alert>
+              )}
+              <Outlet />
+            </div>
+          </main>
         </div>
-      </main>
-    </div>
+
+        <ConfirmDialog
+          open={guardIntent !== null}
+          title="Modifications non enregistrées"
+          description="Les modifications de la page en cours n'ont pas été enregistrées. Si vous quittez maintenant, elles seront définitivement perdues."
+          confirmLabel="Quitter sans enregistrer"
+          cancelLabel="Rester sur la page"
+          tone="danger"
+          onConfirm={confirmGuard}
+          onCancel={() => setGuardIntent(null)}
+        />
+      </div>
+    </AdminChromeContext.Provider>
   );
 }
