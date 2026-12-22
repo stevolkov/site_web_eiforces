@@ -15,7 +15,12 @@ export type AdminProfile = {
 
 export type AdminLoginResult =
   | { ok: true; profile: AdminProfile }
-  | { ok: false; reason: "not_configured" | "invalid" | "not_admin" | "network"; message?: string };
+  | {
+      ok: false;
+      reason: "not_configured" | "invalid" | "not_admin" | "network";
+      code?: string;
+      message?: string;
+    };
 
 export function isAdminAuthConfigured(): boolean {
   return isSupabaseConfigured && Boolean(supabase);
@@ -51,7 +56,12 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
       password: cleanPassword,
     });
     if (error || !data.user) {
-      return { ok: false, reason: "invalid", message: error?.message };
+      return {
+        ok: false,
+        reason: "invalid",
+        code: error?.code,
+        message: error?.message,
+      };
     }
 
     const profile = await fetchProfile(data.user.id);

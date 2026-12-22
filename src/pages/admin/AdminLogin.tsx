@@ -29,7 +29,23 @@ export default function AdminLogin() {
       } else if (result.reason === "network") {
         setError("Connexion impossible. Vérifiez votre réseau puis réessayez.");
       } else {
-        setError("Identifiants incorrects.");
+        const code = result.code ?? "";
+        const detail = (result.message ?? "").toLowerCase();
+        if (code === "email_not_confirmed" || detail.includes("email not confirmed")) {
+          setError(
+            "Adresse e-mail non confirmée. Dans Supabase → Authentication → Users, confirmez ce compte (ou supprimez-le et recréez-le avec « Auto Confirm User »).",
+          );
+        } else if (detail.includes("invalid api key") || detail.includes("no api key")) {
+          setError(
+            "Clé Supabase invalide. Vérifiez VITE_SUPABASE_ANON_KEY et que l'URL et la clé viennent du même projet Supabase.",
+          );
+        } else if (code === "over_request_rate_limit" || detail.includes("rate limit")) {
+          setError("Trop de tentatives de connexion. Patientez quelques minutes puis réessayez.");
+        } else if (code === "invalid_credentials" || detail.includes("invalid login credentials")) {
+          setError("E-mail ou mot de passe incorrect (vérifiez le compte dans Supabase → Authentication → Users).");
+        } else {
+          setError("Identifiants incorrects." + (result.message ? ` (${result.message})` : ""));
+        }
       }
     } catch {
       setError("Impossible de vérifier les identifiants. Réessayez.");

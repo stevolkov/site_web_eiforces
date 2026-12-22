@@ -8,10 +8,25 @@ const env = ((import.meta as unknown as { env?: Record<string, unknown> }).env ?
 const rawUrl = typeof env.VITE_SUPABASE_URL === "string" ? env.VITE_SUPABASE_URL.trim() : "";
 const rawAnonKey = typeof env.VITE_SUPABASE_ANON_KEY === "string" ? env.VITE_SUPABASE_ANON_KEY.trim() : "";
 
-export const isSupabaseConfigured = Boolean(rawUrl && rawAnonKey && isValidHttpUrl(rawUrl));
+// Normalise l'URL : on ne garde que l'origine (ex. si l'utilisateur a copié
+// l'endpoint REST « https://xxx.supabase.co/rest/v1/ », on retire le chemin).
+function normalizeSupabaseUrl(value: string): string {
+  if (!value || !isValidHttpUrl(value)) return "";
+  try {
+    const parsed = new URL(value);
+    if (parsed.username || parsed.password) return "";
+    return parsed.origin;
+  } catch {
+    return "";
+  }
+}
+
+const supabaseUrl = normalizeSupabaseUrl(rawUrl);
+
+export const isSupabaseConfigured = Boolean(supabaseUrl && rawAnonKey);
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(rawUrl, rawAnonKey, {
+  ? createClient(supabaseUrl, rawAnonKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
