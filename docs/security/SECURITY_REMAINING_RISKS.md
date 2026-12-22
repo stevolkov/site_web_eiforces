@@ -1,133 +1,141 @@
-# Risques de sécurité résiduels — EIFORCES
+# Risques de sécurité résiduels — EIFORCES (architecture Supabase)
 
 - **Date** : 22 décembre 2026
-- **Portée** : risques subsistant après les corrections décrites dans `SECURITY_FIXES.md`.
-- **Rappel du contexte** : application 100 % frontend statique, sans backend, sans base de données, sans API, sans cookie, sans envoi réel de formulaire. Le contenu administrable reste local au navigateur de l'administrateur.
+- **Périmètre** : site React/Vite statique + backend Supabase (Auth, Postgres/RLS, Storage).
+- **Contexte** : l'audit initial portait sur une application 100 % frontend sans backend
+  (authentification PBKDF2 cliente, contenus en `localStorage`, formulaires factices).
+  L'intégration Supabase remplace ces mécanismes ; voir `docs/backend/SUPABASE_SETUP.md`.
 
-## 1. Synthèse et conditions d'acceptation
+## 1. Synthèse
 
 | ID | Sévérité résiduelle | Sujet | Condition / action requise |
 |---|---|---|---|
-| R-01 | **ÉLEVÉE** (si le portail admin est présenté comme une protection réelle) | Authentification admin uniquement côté client | Accepter explicitement un usage local/sur appareil de confiance sans données sensibles, OU mettre en place une authentification/authorisation serveur |
-| R-02 | **MOYENNE** | Contenu admin local non partagé, pas de backend | Considérer l'admin comme un outil local de prévisualisation/édition, pas comme un CMS multi-utilisateurs |
-| R-03 | **MOYENNE** | En-têtes de sécurité non actifs tant que l'hébergeur n'est pas configuré et vérifié | Déployer la configuration adaptée à l'hébergeur et contrôler les en-têtes réels |
-| R-04 | **MOYENNE** | Contrôles d'upload uniquement côté client | Ne pas exposer d'upload serveur sans validation serveur, analyse antivirus, quotas et stockage maîtrisé |
-| R-05 | **FAIBLE** | Formulaires factices (contact, newsletter, signalement) | Informer les utilisateurs ou brancher un backend conforme (limitation, protection des données, anti-abus) |
-| R-06 | **FAIBLE** | Données `localStorage` non validées structurellement | Accepté (impact local) ; valider par schéma si les données deviennent partagées/importées |
-| R-07 | **FAIBLE** | Dépendances et chaîne d'approvisionnement | Rejouer `npm audit`, `npm ci`, `verify:security` en CI et avant chaque mise en production |
-| R-08 | **FAIBLE** | Politique CSP perfectible (`style-src 'unsafe-inline'`, `img-src https:`) | Restreindre les domaines d'images et supprimer `'unsafe-inline'` si les styles inline sont éliminés |
-| R-09 | **INFORMATION** | Absence de journalisation/surveillance applicative | Prévoir les logs d'hébergement, la supervision et une procédure d'incident |
-| R-10 | **INFORMATION** | Fonctionnalités admin préexistantes limitées (blob URLs, 500 Mo) | Documenter ou faire évoluer hors urgence sécurité |
+| R-01 | **FAIBLE** (après RLS) | Authentification et autorisation admin | RLS et rôles `profiles` appliqués ; MFA sur le compte Supabase ; politique de mot de passe robuste |
+| R-02 | **FAIBLE** | Contenu partagé et intégrité des données | Écritures limitées au staff par RLS ; validation applicative + contraintes SQL |
+| R-03 | **MOYENNE** | En-têtes de sécurité à vérifier sur l'hébergement réel | Déployer la configuration et contrôler les en-têtes en ligne |
+| R-04 | **MOYENNE** | Uploads Storage côté client et abus | Bucket limité aux MIME autorisés ; limite de taille ; surveiller l'usage ; pas d'antivirus |
+| R-05 | **MOYENNE** | Formulaires publics exposés au spam | Insérer uniquement ; prévoir CAPTCHA / rate limiting / Edge Function |
+| R-06 | **FAIBLE** | Données JSONB `site_content` non schématisées | Assainissement des URLs au rendu ; validation à l'écriture ; surveiller les tailles |
+| R-07 | **FAIBLE** | Dépendances et chaîne d'approvisionnement | Rejouer `npm audit`, `npm ci`, `verify:security` en CI et avant production |
+| R-08 | **FAIBLE** | CSP perfectible (`style-src 'unsafe-inline'`, `img-src https:`) | Restreindre progressivement ; auto-héberger les polices |
+| R-09 | **INFORMATION** | Journalisation et surveillance | Utiliser `activity_log`, logs Supabase et supervision hébergeur |
+| R-10 | **INFORMATION** | Protection des données personnelles (formulaires) | Information des visiteurs, minimisation, durée de conservation, accès staff uniquement |
 
-## 2. Description détaillée
+## 2. Détail
 
-### R-01 — Authentification admin cliente non infalsifiable (ÉLEVÉE)
+### R-01 — Authentification et autorisation (FAIBLE après RLS)
 
-**Constat.** Le portail `/admin` vérifie un hash PBKDF2-SHA256 dans le navigateur, stocke une session aléatoire dans `sessionStorage`, applique un TTL de 30 minutes et un verrouillage après 5 échecs. Toutefois :
+**Mesures en place.** Supabase Auth (mots de passe hachés côté serveur, jetons
+JWT gérés par le SDK). Le rôle (`admin`, `editor`, `viewer`) est stocké dans
+`profiles` et contrôlé par les fonctions `is_admin()` / `is_staff()` utilisées
+dans les politiques RLS. Le client ne fait qu'afficher/masquer l'interface ;
+toute écriture est refusée par Postgres si le rôle n'est pas staff. Un compte
+`viewer` est déconnecté immédiatement après connexion.
 
-- le hash du mot de passe est nécessairement présent dans le bundle JavaScript (variables `VITE_*` publiques) et peut donc être attaqué hors ligne par force brute/dictionnaire si le mot de passe est faible ;
-- le jeton de session, le verrouillage et l'état d'authentification vivent dans le navigateur et peuvent être modifiés/supprimés via les outils de développement (ex. effacement de `eiforces_admin_lockout` pour réinitialiser les tentatives, écriture manuelle d'une session valide dans `sessionStorage`) ;
-- aucune autorisation serveur n'existe : toute action admin (édition du contenu, upload local) s'exécute dans le navigateur de la personne qui la déclenche ;
-- aucun mécanisme de révocation centralisé, de journal d'audit ou de politique de mot de passe serveur n'est possible.
+**Risques restants.**
+- La clé `anon` est publique : la sécurité dépend entièrement des politiques RLS.
+  Toute modification future des politiques doit être revue et testée.
+- Un compte admin compromis permet de modifier tout le contenu et de supprimer
+  des médias. La MFA doit être activée sur le compte propriétaire Supabase et les
+  mots de passe admin doivent être robustes et uniques.
+- La session Supabase est persistée dans le `localStorage` du navigateur admin
+  (comportement par défaut du SDK). Un poste non verrouillé donne accès à la
+  session.
 
-**Impact.** Une personne qui accède au navigateur ou au bundle peut contourner l'écran de connexion. Dans l'état actuel de l'application, l'impact reste **limité au navigateur de cette personne** : le contenu `localStorage` n'est ni partagé ni envoyé à un serveur, et aucune donnée d'autrui n'est accessible. Le risque devient **critique** si l'admin est étendu à des données sensibles, à un stockage serveur, à la publication réelle de contenu ou à la gestion d'utilisateurs.
+**Recommandations.** Activer MFA, limiter le nombre de comptes admin, révoquer
+les utilisateurs dans Authentication, verrouiller les postes d'administration,
+ne jamais exposer `service_role`.
 
-**Mesures déjà en place.** Identifiants en dur supprimés ; hash PBKDF2 600 000 itérations avec sel ; session 256 bits expirante en `sessionStorage` ; verrouillage temporaire ; messages génériques ; purge de l'ancien booléen `localStorage`.
+### R-02 — Intégrité et partage des contenus (FAIBLE)
 
-**Conditions d'acceptation (obligatoires pour un verdict 🟠).**
+Les contenus sont stockés dans `site_content` (JSONB par clé) et partagés entre
+visiteurs. Les politiques n'autorisent l'écriture qu'au staff. Les triggers
+horodatent et journalisent les modifications dans `activity_log`.
 
-1. Le portail admin est utilisé sur un appareil et un navigateur de confiance, sans données sensibles stockées.
-2. Le mot de passe admin est une phrase de passe longue et unique (≥ 16 caractères recommandé, minimum imposé 12), générée avec `npm run hash:admin`.
-3. Le hash est régénéré en cas de doute ou de départ d'un administrateur ; aucun `.env.local` n'est commité.
-4. L'équipe et la direction comprennent que `/admin` **n'est pas une barrière de sécurité serveur** et ne stocke aucune donnée confidentielle.
-5. Si l'une de ces conditions ne peut être tenue, ou si le portail doit protéger des données réelles : mettre en place un backend avec authentification forte (ex. fournisseur d'identité, MFA), sessions sécurisées (`HttpOnly`, `Secure`, `SameSite`), contrôle d'accès serveur, rate limiting et audit. Le verdict passe alors à **🔴** tant que ce backend n'est pas livré.
+**Risques restants.** Le JSONB n'est pas contraint par un schéma strict : une
+valeur mal formée enregistrée par un admin pourrait dégrader l'affichage. Les
+URLs et médias sont assainis au rendu (`sanitizeExternalUrl`,
+`sanitizeMediaUrl`), ce qui neutralise `javascript:` et `data:`. La validation
+de formulaire admin reste perfectible (longueurs, types).
 
-### R-02 — Portée fonctionnelle limitée du stockage local (MOYENNE)
+### R-03 — En-têtes de sécurité (MOYENNE tant que non vérifiés en ligne)
 
-**Constat.** Les modifications effectuées dans `/admin` sont stockées dans le `localStorage` du navigateur (`eiforces_db_*`) et ne sont jamais partagées avec les visiteurs ni avec un autre poste. Les photos uploadées sont des `blob:` URLs qui deviennent invalides après fermeture/rechargement de l'onglet.
+`public/_headers`, `vercel.json` et `deploy/nginx.conf.example` incluent CSP,
+HSTS, XCTO, X-Frame-Options, Referrer-Policy, Permissions-Policy et cache.
+La CSP autorise désormais `connect-src 'self' https://*.supabase.co wss://*.supabase.co`
+pour les appels Supabase. Tant que l'hébergeur n'est pas configuré et contrôlé
+avec `curl -I`, ces en-têtes ne sont pas garantis.
 
-**Impact.** Fonctionnel plutôt que sécurité : perte de contenu, fausse impression de publication, impossibilité de gérer le site à plusieurs. Aucune fuite de données.
+### R-04 — Téléversements Storage (MOYENNE)
 
-**Recommandation.** Documenter clairement cet usage ou prévoir un CMS/backend si la publication réelle est attendue. En attendant, sauvegarder les contenus édités hors navigateur si nécessaire.
+Le client vérifie extension/MIME et 500 Mo, et le bucket `media` restreint les
+MIME autorisés (`image/jpeg`, `image/png`, `image/webp`, `image/gif`,
+`video/mp4`, `video/webm`, `application/pdf`). En revanche, il n'y a ni analyse
+antivirus, ni validation par magic bytes côté serveur, ni quota par utilisateur
+au-delà des limites du bucket. Un fichier malveillant reste servi depuis un
+domaine Supabase en `Content-Type` déclaré ; les images ne sont pas exécutées
+comme scripts, mais un PDF ou une vidéo doit être traité avec prudence.
 
-### R-03 — En-têtes de sécurité à activer et vérifier sur l'hébergement (MOYENNE)
+**Recommandations.** Surveiller l'usage Storage, réduire la taille maximale si
+possible, ne pas ouvrir les médias dans un contexte privilégié, envisager une
+Edge Function de validation si les uploads deviennent publics/très nombreux.
 
-**Constat.** Les fichiers `public/_headers`, `vercel.json` et `deploy/nginx.conf.example` sont fournis, mais aucun déploiement n'a été réalisé (contrainte respectée). Tant que l'hébergeur ne les applique pas, les en-têtes HTTP réels (CSP, HSTS, XCTO, X-Frame-Options, Referrer-Policy, Permissions-Policy, cache) ne sont pas garantis. De plus :
+### R-05 — Spam et abus des formulaires publics (MOYENNE)
 
-- `public/_headers` n'est interprété que par les hébergeurs compatibles (Cloudflare Pages, Netlify notamment) ; un autre hébergeur exige une configuration équivalente ;
-- `deploy/nginx.conf.example` contient des placeholders (domaine, certificats, racine) et doit être adapté puis testé (`nginx -t`) ;
-- HSTS `includeSubDomains; preload` est strict : à n'activer qu'après s'être assuré que tous les sous-domaines sont en HTTPS et éventuellement après inscription volontaire à la liste preload ;
-- `Vite preview` et un serveur purement statique sans configuration ne servent pas ces en-têtes.
+Les politiques RLS permettent à `anon` d'insérer uniquement dans
+`contact_messages`, `reports` et `newsletter_subscribers`, avec des contraintes
+de longueur et de format (e-mail). Il n'y a pas de rate limiting ni de CAPTCHA :
+un tiers peut soumettre massivement des messages ou des inscriptions.
 
-**Impact.** Exposition résiduelle au clickjacking, au MIME sniffing, à certaines XSS si une régression de validation survenait, et fuite de référent. Sans HTTPS/HSTS effectif, risque d'interception réseau.
+**Recommandations.** Ajouter un CAPTCHA/honeypot et/ou une Edge Function avec
+limitation par IP, surveiller les volumes, prévoir un nettoyage des données.
 
-**Recommandation.** Suivre `PRODUCTION_SECURITY_CHECKLIST.md` (configuration TLS, en-têtes, vérification `curl -I`, contrôle console CSP, absence de source maps).
+### R-06 — Contenu JSONB non validé structurellement (FAIBLE)
 
-### R-04 — Validation des téléversements côté client seulement (MOYENNE)
+`getStoredData` vérifie grossièrement le type (tableau/objet) avant de retourner
+la valeur. Une donnée corrompue peut provoquer des erreurs de rendu côté client.
+Les URLs sont assainies aux points d'injection ; React échappe les textes.
 
-**Constat.** `AdminMedia.tsx` vérifie MIME + extension et limite à 500 Mo, mais il s'agit de contrôles navigateur : le type MIME déclaré par le fichier peut être falsifié et aucune analyse antivirus n'est réalisée. Aucun fichier n'est envoyé à un serveur, donc l'impact reste local (pression mémoire, contenu inattendu dans la médiathèque locale).
+**Recommandation.** Ajouter si nécessaire une validation par schéma (Zod ou
+équivalent) à l'enregistrement et au chargement.
 
-**Impact.** Si un backend d'upload est ajouté ultérieurement sans validation serveur, les risques deviendraient réels (fichiers malveillants, stockage abusif, XSS stockée via SVG/HTML).
+### R-07 — Dépendances (FAIBLE)
 
-**Recommandation.** Pour tout futur backend : validation MIME réelle par magic bytes, taille maximale côté serveur et proxy, renommage/stockage hors webroot ou bucket avec `Content-Disposition`, en-têtes `nosniff`, analyse antivirus, quotas, suppression/retenue.
+`npm audit` doit être rejoué avant chaque mise en production ; `@supabase/supabase-js`
+ajoute des dépendances transitive. Automatiser `npm ci`, `npm run test:security`,
+`npm run lint`, `npm run build`, `npm run verify:security` en CI.
 
-### R-05 — Formulaires non fonctionnels et message de succès trompeur (FAIBLE)
+### R-08 — CSP perfectible (FAIBLE)
 
-**Constat.** Le formulaire de contact affiche « Message envoyé » sans transmettre de données ; le formulaire newsletter et le bouton « Signaler » ne réalisent aucun envoi. Les champs sont désormais bornés (`maxLength`, `required`, `preventDefault`), mais aucune donnée n'est traitée ni conservée.
-
-**Impact.** Aucune fuite de données personnelles (bon point pour la vie privée), mais risque de confusion et d'expérience utilisateur : un visiteur peut croire avoir contacté l'école alors que son message est perdu. Risque de réputation/confiance.
-
-**Recommandation.** Soit ajuster le libellé pour indiquer le canal réel (téléphone/e-mail/adresse), soit implémenter un backend d'envoi avec protection anti-spam (rate limiting, CAPTCHA ou honeypot, validation stricte, chiffrement TLS, minimisation et information RGPD, journalisation maîtrisée). Ne pas collecter de données personnelles sans base légale et information.
-
-### R-06 — Contenu `localStorage` non validé structurellement (FAIBLE, accepté)
-
-**Constat.** `getStoredData()` fait un `JSON.parse` sans schéma ni borne de taille. Un contenu corrompu ou forgé peut provoquer des erreurs de rendu (dates invalides, champs manquants) dans le navigateur concerné.
-
-**Impact.** Déni de service local pour l'utilisateur lui-même ; pas d'exécution de code car React échappe le texte et les URLs sont assainies aux points d'injection. Aucune propagation entre visiteurs.
-
-**Recommandation.** Accepté en l'état. Ajouter une validation de schéma et une limite de taille si les contenus deviennent partagés/importés depuis l'extérieur.
-
-### R-07 — Dépendances et chaîne d'approvisionnement (FAIBLE)
-
-**Constat.** `npm audit` est à 0 vulnérabilité au 22 décembre 2026 et `npm ci` fonctionne, mais de nouvelles vulnérabilités peuvent être publiées à tout moment. Aucune CI n'exécute encore ces contrôles automatiquement.
-
-**Impact.** Régression silencieuse possible lors d'une mise à jour ou d'une nouvelle faille.
-
-**Recommandation.** Ajouter en CI : `npm ci`, `npm audit --audit-level=high`, `npm run lint`, `npm run build`, `npm run test:security`, `npm run verify:security`. Utiliser Dependabot/Renovate ou une revue périodique. Éviter les dépendances inutiles (déjà fait pour `clsx`).
-
-### R-08 — Politique CSP perfectible (FAIBLE)
-
-**Constat.** La CSP autorise `style-src 'unsafe-inline'` (nécessaire aux styles inline React/framer-motion existants) et `img-src 'self' data: blob: https:` (nécessaire aux images externes configurées par l'admin et aux logos partenaires). Les polices proviennent de Google Fonts (requêtes vers un tiers) sans SRI.
-
-**Impact.** Défense en profondeur légèrement réduite : une injection de style inline resterait possible, et une image externe arbitraire en HTTPS peut être chargée par un admin. Google Fonts voit l'adresse IP du visiteur (donnée technique) — aucune donnée applicative n'est envoyée.
-
-**Recommandation.** À terme : auto-héberger les polices, restreindre `img-src` aux domaines réellement utilisés (ex. `flagcdn.com`, `upload.wikimedia.org`), supprimer `'unsafe-inline'` des styles si le code est migré vers des classes/CSS modules, et envisager SRI pour les ressources tierces.
+`style-src 'unsafe-inline'` reste nécessaire aux styles inline React/Framer Motion.
+`img-src` autorise `https:` (images externes des contenus et logos partenaires).
+`media-src` autorise `https:` pour les vidéos Supabase Storage. Google Fonts
+reçoit l'IP du visiteur (aucune donnée applicative). Recommandation : auto-héberger
+les polices et restreindre `img-src`/`media-src` aux domaines réellement utilisés
+(`*.supabase.co`, `flagcdn.com`, `upload.wikimedia.org`) à terme.
 
 ### R-09 — Journalisation et surveillance (INFORMATION)
 
-**Constat.** Application statique sans backend : aucun journal applicatif, aucune alerte en cas d'attaque ou d'erreur CSP, aucun mécanisme de détection.
+`activity_log` journalise les modifications de contenu et est lisible par le
+staff uniquement. Les logs Supabase (Auth, API, Storage) et de l'hébergeur
+doivent être consultés en cas d'incident. Aucune alerte automatique n'est
+configurée par défaut.
 
-**Impact.** Réaction plus lente en cas d'incident ou de défaut de configuration.
+### R-10 — Données personnelles des formulaires (INFORMATION)
 
-**Recommandation.** Utiliser les logs de l'hébergeur/CDN, surveiller les erreurs 5xx, la disponibilité, le certificat TLS et les éventuels rapports CSP. Ne pas journaliser de données personnelles inutiles.
+Les formulaires collectent nom, e-mail, sujet, message, catégorie de
+signalement et e-mail newsletter. Les données sont lisibles uniquement par le
+staff (RLS) et doivent être couvertes par la politique de confidentialité du
+site. Prévoir une durée de conservation, un canal de suppression et ne pas y
+saisir de données sensibles. La page `/politique-de-confidentialite` doit être
+relue pour mentionner Supabase comme sous-traitant d'hébergement.
 
-### R-10 — Limites fonctionnelles admin préexistantes (INFORMATION)
+## 3. Verdict
 
-**Constat.** Les `blob:` URLs des photos uploadées sont persistées dans `localStorage` mais ne survivent pas au rechargement ; la limite de 500 Mo par fichier peut entraîner une pression mémoire dans le navigateur admin ; le contenu n'est pas chiffré au repos dans le navigateur.
-
-**Impact.** Fonctionnel/confidentialité locale (accès physique au navigateur non verrouillé). Aucun impact serveur.
-
-**Recommandation.** Ne pas stocker de contenu sensible dans l'admin local ; verrouiller les postes ; si besoin, révoquer les `blob:` URLs à la suppression et réduire la taille maximale acceptée.
-
-## 3. Priorisation des actions restantes
-
-1. **Avant toute mise en ligne** : suivre la checklist de production (HTTPS, en-têtes réels, `.env.local` avec phrase de passe robuste, build + `verify:security`).
-2. **Décision de gouvernance** : accepter formellement R-01 (usage local sans données sensibles) ou planifier un backend d'authentification.
-3. **Court terme** : clarifier les formulaires factices (R-05) et vérifier la CSP dans la console du navigateur sur l'environnement réel.
-4. **Moyen terme** : automatiser les contrôles en CI (R-07), restreindre la CSP/auto-héberger les polices (R-08), compléter la validation `localStorage` si le périmètre évolue (R-06).
-
-## 4. Verdict argumenté
-
-- **🟢 Vert** serait injustifié : l'authentification admin reste cliente et les en-têtes de sécurité ne sont pas encore vérifiés sur un hébergement réel.
-- **🔴 Rouge** serait justifié si le portail admin devait protéger des données sensibles, publier du contenu partagé ou gérer des utilisateurs : aucune barrière serveur n'existe.
-- **🟠 Orange (retenu)** : pour un site vitrine statique sans données sensibles, les failles critique/élevées identifiées dans le code sont corrigées et vérifiées par des tests réels, les risques résiduels sont connus, documentés et encadrés par des conditions de déploiement et d'usage explicites. Le passage au vert suppose la vérification des en-têtes en ligne et, idéalement, un backend d'authentification ou l'acceptation formelle de R-01.
+Avec la migration SQL appliquée et la checklist de production complétée,
+l'architecture Supabase lève les risques critiques de l'ancien mode local
+(authentification cliente, contenu non partagé, formulaires factices). Les
+risques résiduels principaux sont opérationnels : configuration des en-têtes,
+spam des formulaires publics et gouvernance des comptes admin. Un déploiement
+sans exécution de la migration (RLS absente) ou avec exposition de la clé
+`service_role` serait en revanche critique et ne doit pas avoir lieu.

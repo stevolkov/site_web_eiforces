@@ -4,7 +4,8 @@ import { GraduationCap, Target, BookOpen, Clock, Download, ArrowRight, CheckCirc
 import { motion, AnimatePresence } from "framer-motion";
 import PageTitle from "../components/layout/PageTitle";
 import { FORMATIONS } from "../content/site";
-import { useFormationsStore } from "../content/store";
+import { useFormationsStore, useDocumentsStore } from "../content/store";
+import { sanitizeExternalUrl } from "../security/url";
 
 type Tab = "superieur" | "fondamental" | "thematique";
 
@@ -18,6 +19,8 @@ export default function FormationsPage() {
   const location = useLocation();
   const [tab, setTab] = useState<Tab>(() => hashToTab(location.hash));
   const { formations } = useFormationsStore();
+  const { documents } = useDocumentsStore();
+  const formationDocs = documents.filter((doc: any) => doc.category === "formation");
 
   // Synchronise l'onglet actif avec le hash de l'URL et scrolle vers la section.
   // On écoute location.key (unique à chaque clic React Router) plutôt que location.hash
@@ -171,16 +174,15 @@ export default function FormationsPage() {
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
-              <DownloadRow
-                title="Fiche d'Information — Stage BESS 2026"
-                desc="Modalités complètes d'admission et prérequis pour le Brevet d'Études Supérieures de Sécurité."
-                tag="PDF (1.4 Mo)"
-              />
-              <DownloadRow
-                title="Mémento de Préparation — Ordre Public"
-                desc="Guide méthodologique officiel de préparation aux tests d'entrée des pôles spécialisés."
-                tag="PDF (2.1 Mo)"
-              />
+              {formationDocs.map((doc: any) => (
+                <DownloadRow
+                  key={doc.id || doc.label}
+                  title={doc.label}
+                  desc={doc.description || ""}
+                  tag={doc.type || "PDF"}
+                  url={doc.url}
+                />
+              ))}
             </div>
           </div>
         </div>
@@ -227,7 +229,8 @@ function PoleSection({ title, subtitle, desc, items }: { title: string; subtitle
   );
 }
 
-function DownloadRow({ title, desc, tag }: { title: string; desc: string; tag: string }) {
+function DownloadRow({ title, desc, tag, url }: { title: string; desc: string; tag: string; url?: string }) {
+  const href = sanitizeExternalUrl(url, "");
   return (
     <div className="p-6 border border-ink-200 bg-ink-50/50 flex items-start gap-4 hover:border-primary-700 transition-colors">
       <div className="p-3 bg-primary-50 text-primary-700 shrink-0">
@@ -239,9 +242,20 @@ function DownloadRow({ title, desc, tag }: { title: string; desc: string; tag: s
           <span className="text-[10px] font-mono text-ink-500 uppercase font-semibold">{tag}</span>
         </div>
         <p className="text-xs text-ink-600 mt-1 leading-relaxed">{desc}</p>
-        <a href="#" className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary-800 hover:underline uppercase">
-          Télécharger le document PDF →
-        </a>
+        {href ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary-800 hover:underline uppercase"
+          >
+            Télécharger le document PDF →
+          </a>
+        ) : (
+          <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-ink-400 uppercase">
+            Document bientôt disponible en ligne
+          </span>
+        )}
       </div>
     </div>
   );

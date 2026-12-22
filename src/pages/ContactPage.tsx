@@ -1,12 +1,46 @@
 import { useState } from "react";
-import { Mail, Phone, MapPin, Send, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Mail, Phone, MapPin, Send, AlertTriangle, ShieldCheck, Loader2 } from "lucide-react";
 import PageTitle from "../components/layout/PageTitle";
 import { useTextsStore } from "../content/store";
+import {
+  CONTACT_SUBJECTS,
+  REPORT_CATEGORIES,
+  submitContactMessage,
+  submitReport,
+  type FormActionResult,
+} from "../lib/forms";
+
+const EMPTY_FORM = { name: "", email: "", subject: "Information générale", message: "" };
 
 export default function ContactPage() {
   const { texts } = useTextsStore();
-  const [form, setForm] = useState({ name: "", email: "", subject: "Information générale", message: "" });
-  const [sent, setSent] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [sending, setSending] = useState(false);
+  const [feedback, setFeedback] = useState<FormActionResult | null>(null);
+
+  const [reportCategory, setReportCategory] = useState<string>(REPORT_CATEGORIES[0]);
+  const [reporting, setReporting] = useState(false);
+  const [reportFeedback, setReportFeedback] = useState<FormActionResult | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (sending) return;
+    setSending(true);
+    setFeedback(null);
+    const result = await submitContactMessage(form);
+    setFeedback(result);
+    setSending(false);
+    if (result.ok) setForm(EMPTY_FORM);
+  };
+
+  const handleReport = async () => {
+    if (reporting) return;
+    setReporting(true);
+    setReportFeedback(null);
+    const result = await submitReport({ category: reportCategory });
+    setReportFeedback(result);
+    setReporting(false);
+  };
 
   return (
     <>
@@ -21,7 +55,7 @@ export default function ContactPage() {
           <div className="lg:col-span-7">
             <h2 className="font-display font-bold text-2xl text-ink-900 mb-6">Envoyer un message</h2>
             <form
-              onSubmit={(e) => { e.preventDefault(); setSent(true); }}
+              onSubmit={handleSubmit}
               className="card p-6 space-y-4"
             >
               <div className="grid sm:grid-cols-2 gap-4">
@@ -59,11 +93,9 @@ export default function ContactPage() {
                   onChange={(e) => setForm({ ...form, subject: e.target.value })}
                   className="mt-1 w-full rounded bg-ink-50 px-4 py-2.5 ring-1 ring-ink-100 focus:ring-2 focus:ring-primary-300 focus:outline-none"
                 >
-                  <option>Information générale</option>
-                  <option>Concours & admissions</option>
-                  <option>Coopération / Partenariat</option>
-                  <option>Demande de presse</option>
-                  <option>Recherche / Publications</option>
+                  {CONTACT_SUBJECTS.map((subject) => (
+                    <option key={subject}>{subject}</option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -78,14 +110,22 @@ export default function ContactPage() {
                   className="mt-1 w-full rounded bg-ink-50 px-4 py-2.5 ring-1 ring-ink-100 focus:ring-2 focus:ring-primary-300 focus:outline-none"
                 />
               </div>
-              <button type="submit" className="btn-primary">
-                <Send className="w-4 h-4" /> Envoyer le message
+              <button type="submit" disabled={sending} className="btn-primary disabled:opacity-60 disabled:cursor-not-allowed">
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                {sending ? "Envoi en cours…" : "Envoyer le message"}
               </button>
-              {sent && (
-                <div className="rounded bg-emerald-50 ring-1 ring-emerald-100 px-4 py-3 text-emerald-800 text-sm flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4" />
-                  Message envoyé — l'équipe EIFORCES reviendra vers vous très prochainement.
-                </div>
+              {feedback && (
+                feedback.ok ? (
+                  <div className="rounded bg-emerald-50 ring-1 ring-emerald-100 px-4 py-3 text-emerald-800 text-sm flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 shrink-0" />
+                    {feedback.message}
+                  </div>
+                ) : (
+                  <div role="alert" className="rounded bg-red-50 ring-1 ring-red-100 px-4 py-3 text-red-700 text-sm flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    {feedback.message}
+                  </div>
+                )
               )}
             </form>
           </div>
@@ -103,12 +143,32 @@ export default function ContactPage() {
                   <p className="text-sm text-ink-600 mt-1">
                     Comptes fictifs, arnaques ou contenus suspects ?
                   </p>
-                  <select className="mt-3 w-full rounded bg-white ring-1 ring-ink-200 px-3 py-2 text-sm">
-                    <option>Comptes fictifs</option>
-                    <option>Arnaques</option>
-                    <option>Contenus suspects</option>
+                  <select
+                    value={reportCategory}
+                    onChange={(e) => setReportCategory(e.target.value)}
+                    className="mt-3 w-full rounded bg-white ring-1 ring-ink-200 px-3 py-2 text-sm"
+                  >
+                    {REPORT_CATEGORIES.map((category) => (
+                      <option key={category}>{category}</option>
+                    ))}
                   </select>
-                  <button className="btn-primary w-full justify-center mt-3 text-sm">Signaler</button>
+                  <button
+                    type="button"
+                    onClick={() => { void handleReport(); }}
+                    disabled={reporting}
+                    className="btn-primary w-full justify-center mt-3 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {reporting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                    {reporting ? "Envoi…" : "Signaler"}
+                  </button>
+                  {reportFeedback && (
+                    <p
+                      role={reportFeedback.ok ? "status" : "alert"}
+                      className={`mt-2 text-xs leading-relaxed ${reportFeedback.ok ? "text-emerald-700" : "text-red-600"}`}
+                    >
+                      {reportFeedback.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

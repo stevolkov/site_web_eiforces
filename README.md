@@ -6,13 +6,14 @@
 
 ## Stack technique
 
-- **Vite 8** + **React 18** + **TypeScript** (strict)
+- **Vite 8** + **React 19** + **TypeScript** (strict)
 - **Tailwind CSS 3** (palette sur-mesure Cameroun + primary blue)
 - **React Router 7** pour la navigation
 - **Framer Motion** pour les micro-animations
 - **Lucide React** pour les icônes
+- **Supabase** (Auth, Postgres + RLS, Storage) pour l'administration, les contenus, les médias et les formulaires
 - Fonts : Plus Jakarta Sans + Inter + Source Serif Pro
-- Police d'Open-Whisper : ne dépend d'**aucun CMS**, **aucune base de données**
+- Sans clés Supabase configurées, le site fonctionne en mode statique avec le contenu de `src/content/site.ts`
 
 ---
 
@@ -20,15 +21,24 @@
 
 ```bash
 cd eiforces-redesign
-npm install          # 1-2 minutes, ~190 Mo
+npm install          # 1-2 minutes
+cp .env.example .env.local
+# renseigner VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY
 npm run dev          # http://localhost:5173
 ```
+
+> **Backend Supabase** : suivre le guide pas à pas
+> [`docs/backend/SUPABASE_SETUP.md`](docs/backend/SUPABASE_SETUP.md)
+> (création du projet, exécution du schéma SQL/RLS/Storage, compte admin,
+> variables d'environnement, tests et déploiement).
 
 ## Build de production
 
 ```bash
-npm run build        # → dossier dist/ (~500 Ko, ~140 Ko gzippé)
+npm run build        # → dossier dist/
 npm run preview      # serveur statique de prévisualisation : http://localhost:4173
+npm run test:security
+npm run verify:security
 ```
 
 ---

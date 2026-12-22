@@ -1,8 +1,7 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { useTextsStore } from "../../content/store";
+import { useTextsStore, useStatsStore } from "../../content/store";
 import { ArrowRight, GraduationCap, ShieldCheck, Award, Globe2 } from "lucide-react";
-import { STATS } from "../../content/site";
 
 const accreditations = [
   { icon: ShieldCheck, title: "CEEAC", desc: "Centre d'Excellence Régional" },
@@ -12,6 +11,7 @@ const accreditations = [
 
 export default function Hero() {
   const { texts } = useTextsStore();
+  const { stats } = useStatsStore();
 
   return (
     <section className="relative overflow-hidden bg-white text-black pt-10 pb-20 lg:py-24 border-b border-blue-100">
@@ -110,7 +110,7 @@ export default function Hero() {
 
         {/* Stats Strip Editorial Layout */}
         <div className="mt-12 sm:mt-20 pt-8 sm:pt-10 border-t border-blue-100 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-          {STATS.map((s, index) => (
+          {stats.map((s, index) => (
             <div key={s.label} className="relative pl-6 border-l border-blue-200">
               <span className="absolute left-0 top-0 text-[10px] font-mono text-blue-600 font-bold">0{index + 1}</span>
               <div className="font-display text-3xl sm:text-4xl font-bold text-black tracking-tight">

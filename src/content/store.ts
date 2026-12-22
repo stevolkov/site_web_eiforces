@@ -1,163 +1,286 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from "react";
 import {
   NEWS, FORMATIONS, CONCOURS, STATS, RECHERCHE, COOPERATION,
   MISSIONS, VIGIE_ISSUES, NOTES, SITE, DIRECTION, PARTNERS, INFRA
-} from './site';
+} from "./site";
+import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
-// ─── Core persistence helpers ─────────────────────────────────────────────────
+// ─── Core persistence helpers (Supabase + cache mémoire) ─────────────────────
 
-export function getStoredData<T>(key: string, defaultData: T): T {
-  try {
-    const saved = localStorage.getItem(`eiforces_db_${key}`);
-    return saved ? JSON.parse(saved) : defaultData;
-  } catch {
-    return defaultData;
+export const STORE_EVENT = "eiforces_store_update";
+const LOCAL_PREFIX = "eiforces_db_";
+
+// Clés stockées dans la table public.site_content.
+export const CONTENT_KEYS = [
+  "news", "publications", "formations", "concours", "stats", "vigie", "notes",
+  "missions", "cooperation", "infra", "texts", "partners", "media", "documents",
+] as const;
+
+type ContentKey = (typeof CONTENT_KEYS)[number];
+
+const cache = new Map<string, unknown>();
+
+export type StoreStatus = {
+  loading: boolean;
+  ready: boolean;
+  error: string | null;
+  localMode: boolean;
+  lastSaveError: string | null;
+};
+
+let status: StoreStatus = {
+  loading: false,
+  ready: false,
+  error: null,
+  localMode: !isSupabaseConfigured,
+  lastSaveError: null,
+};
+
+let loadPromise: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+function emit() {
+  listeners.forEach((listener) => listener());
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(STORE_EVENT));
   }
 }
 
-export function saveStoredData(key: string, data: unknown) {
-  localStorage.setItem(`eiforces_db_${key}`, JSON.stringify(data));
-  window.dispatchEvent(new Event('eiforces_store_update'));
+export function subscribeStore(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-export function makeStore<T>(key: string, defaultData: T) {
-  return function useStore() {
-    const [data, setData] = useState<T>(() => getStoredData(key, defaultData));
-    useEffect(() => {
-      const refresh = () => setData(getStoredData(key, defaultData));
-      window.addEventListener('eiforces_store_update', refresh);
-      window.addEventListener('storage', refresh);
-      return () => {
-        window.removeEventListener('eiforces_store_update', refresh);
-        window.removeEventListener('storage', refresh);
-      };
-    }, []);
-    const save = (newData: T) => saveStoredData(key, newData);
-    return { data, save };
-  };
+export function getStoreStatus(): StoreStatus {
+  return status;
+}
+
+function patchStatus(patch: Partial<StoreStatus>) {
+  status = { ...status, ...patch };
+  emit();
+}
+
+export function clearSaveError() {
+  if (status.lastSaveError) patchStatus({ lastSaveError: null });
+}
+
+export function getStoredData<T>(key: string, defaultData: T): T {
+  let value: unknown = cache.has(key) ? cache.get(key) : undefined;
+  if (value === undefined && !isSupabaseConfigured && typeof localStorage !== "undefined") {
+    try {
+      const saved = localStorage.getItem(`${LOCAL_PREFIX}${key}`);
+      if (saved) value = JSON.parse(saved);
+    } catch {
+      value = undefined;
+    }
+  }
+  if (value === undefined) return defaultData;
+  if (Array.isArray(defaultData) && !Array.isArray(value)) return defaultData;
+  if (
+    defaultData !== null && typeof defaultData === "object" && !Array.isArray(defaultData) &&
+    (value === null || typeof value !== "object" || Array.isArray(value))
+  ) {
+    return defaultData;
+  }
+  return value as T;
+}
+
+/**
+ * Charge tous les contenus depuis Supabase dans le cache mémoire.
+ * En l'absence de configuration Supabase, le site reste sur les contenus statiques.
+ */
+export async function loadAllContent(force = false): Promise<void> {
+  if (!supabase) {
+    if (!status.ready) patchStatus({ loading: false, ready: true, error: null, localMode: true });
+    return;
+  }
+  if (loadPromise && !force) return loadPromise;
+
+  patchStatus({ loading: true, error: null });
+  loadPromise = (async () => {
+    try {
+      const { data, error } = await supabase.from("site_content").select("key,data");
+      if (error) throw error;
+      cache.clear();
+      (data ?? []).forEach((row: { key: string; data: unknown }) => cache.set(row.key, row.data));
+      patchStatus({ loading: false, ready: true, error: null, localMode: false });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Erreur de chargement du contenu Supabase.";
+      patchStatus({ loading: false, ready: false, error: message, localMode: false });
+    } finally {
+      loadPromise = null;
+    }
+  })();
+  return loadPromise;
+}
+
+/**
+ * Enregistre une section dans Supabase (ou en local si Supabase n'est pas configuré).
+ * Retourne true en cas de succès ; false en cas d'échec (lastSaveError renseigné).
+ */
+export async function saveStoredData(key: string, data: unknown): Promise<boolean> {
+  const hadPrevious = cache.has(key);
+  const previous = cache.get(key);
+  cache.set(key, data);
+
+  if (!supabase) {
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem(`${LOCAL_PREFIX}${key}`, JSON.stringify(data));
+      }
+      patchStatus({ lastSaveError: null });
+      emit();
+      return true;
+    } catch {
+      if (hadPrevious) cache.set(key, previous);
+      else cache.delete(key);
+      patchStatus({ lastSaveError: "Stockage local indisponible." });
+      emit();
+      return false;
+    }
+  }
+
+  emit();
+  try {
+    const { error } = await supabase.from("site_content").upsert({ key, data }, { onConflict: "key" });
+    if (error) throw new Error(error.message);
+    patchStatus({ lastSaveError: null });
+    emit();
+    return true;
+  } catch (err) {
+    if (hadPrevious) cache.set(key, previous);
+    else cache.delete(key);
+    const detail = err instanceof Error ? err.message : "erreur inconnue";
+    patchStatus({ lastSaveError: `Échec de l'enregistrement « ${key} » : ${detail}` });
+    emit();
+    return false;
+  }
+}
+
+export async function resetAllContent(): Promise<boolean> {
+  if (!supabase) {
+    try {
+      if (typeof localStorage !== "undefined") {
+        CONTENT_KEYS.forEach((key) => localStorage.removeItem(`${LOCAL_PREFIX}${key}`));
+      }
+      cache.clear();
+      patchStatus({ lastSaveError: null });
+      emit();
+      return true;
+    } catch {
+      patchStatus({ lastSaveError: "Impossible de réinitialiser le stockage local." });
+      return false;
+    }
+  }
+
+  try {
+    const { error } = await supabase.from("site_content").delete().neq("key", "");
+    if (error) throw new Error(error.message);
+    cache.clear();
+    patchStatus({ lastSaveError: null });
+    emit();
+    return true;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "erreur inconnue";
+    patchStatus({ lastSaveError: `Échec de la réinitialisation : ${detail}` });
+    return false;
+  }
+}
+
+function persist(key: string, data: unknown): Promise<boolean> {
+  return saveStoredData(key, data);
+}
+
+function useStoreValue<T>(key: string, defaultData: T): T {
+  const read = useCallback(() => getStoredData(key, defaultData), [key, defaultData]);
+  const [value, setValue] = useState<T>(read);
+
+  useEffect(() => {
+    const refresh = () => setValue(getStoredData(key, defaultData));
+    listeners.add(refresh);
+    if (typeof window !== "undefined") {
+      window.addEventListener(STORE_EVENT, refresh);
+      window.addEventListener("storage", refresh);
+    }
+    refresh();
+    return () => {
+      listeners.delete(refresh);
+      if (typeof window !== "undefined") {
+        window.removeEventListener(STORE_EVENT, refresh);
+        window.removeEventListener("storage", refresh);
+      }
+    };
+  }, [key, defaultData, read]);
+
+  return value;
+}
+
+export function useContentStatus(): StoreStatus {
+  const [value, setValue] = useState<StoreStatus>(getStoreStatus);
+  useEffect(() => {
+    const refresh = () => setValue(getStoreStatus());
+    return subscribeStore(refresh);
+  }, []);
+  return value;
 }
 
 // ─── Dynamic list stores ──────────────────────────────────────────────────────
 
 export function useNewsStore() {
-  const [news, setNews] = useState<any[]>(() => getStoredData('news', NEWS));
-  useEffect(() => {
-    const refresh = () => setNews(getStoredData('news', NEWS));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { news, saveNews: (d: any[]) => saveStoredData('news', d) };
+  const news = useStoreValue<any[]>("news", NEWS);
+  return { news, saveNews: (d: any[]) => persist("news", d) };
 }
 
 export function usePublicationsStore() {
-  const [publications, setPublications] = useState<any[]>(() => getStoredData('publications', RECHERCHE.publications));
-  useEffect(() => {
-    const refresh = () => setPublications(getStoredData('publications', RECHERCHE.publications));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { publications, savePublications: (d: any[]) => saveStoredData('publications', d) };
+  const publications = useStoreValue<any[]>("publications", RECHERCHE.publications);
+  return { publications, savePublications: (d: any[]) => persist("publications", d) };
 }
 
 export function useFormationsStore() {
-  const [formations, setFormations] = useState<any[]>(() => getStoredData('formations', FORMATIONS.superieur));
-  useEffect(() => {
-    const refresh = () => setFormations(getStoredData('formations', FORMATIONS.superieur));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { formations, saveFormations: (d: any[]) => saveStoredData('formations', d) };
+  const formations = useStoreValue<any[]>("formations", FORMATIONS.superieur);
+  return { formations, saveFormations: (d: any[]) => persist("formations", d) };
 }
 
 export function useConcoursStore() {
-  const [concours, setConcours] = useState<any[]>(() => getStoredData('concours', CONCOURS));
-  useEffect(() => {
-    const refresh = () => setConcours(getStoredData('concours', CONCOURS));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { concours, saveConcours: (d: any[]) => saveStoredData('concours', d) };
+  const concours = useStoreValue<any[]>("concours", CONCOURS);
+  return { concours, saveConcours: (d: any[]) => persist("concours", d) };
 }
 
 export function useStatsStore() {
-  const [stats, setStats] = useState<any[]>(() => getStoredData('stats', STATS));
-  useEffect(() => {
-    const refresh = () => setStats(getStoredData('stats', STATS));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { stats, saveStats: (d: any[]) => saveStoredData('stats', d) };
+  const stats = useStoreValue<any[]>("stats", STATS);
+  return { stats, saveStats: (d: any[]) => persist("stats", d) };
 }
 
 export function useVigieStore() {
-  const [vigie, setVigie] = useState<any[]>(() => getStoredData('vigie', VIGIE_ISSUES));
-  useEffect(() => {
-    const refresh = () => setVigie(getStoredData('vigie', VIGIE_ISSUES));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { vigie, saveVigie: (d: any[]) => saveStoredData('vigie', d) };
+  const vigie = useStoreValue<any[]>("vigie", VIGIE_ISSUES);
+  return { vigie, saveVigie: (d: any[]) => persist("vigie", d) };
 }
 
 export function useNotesStore() {
-  const [notes, setNotes] = useState<any[]>(() => getStoredData('notes', NOTES));
-  useEffect(() => {
-    const refresh = () => setNotes(getStoredData('notes', NOTES));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { notes, saveNotes: (d: any[]) => saveStoredData('notes', d) };
+  const notes = useStoreValue<any[]>("notes", NOTES);
+  return { notes, saveNotes: (d: any[]) => persist("notes", d) };
 }
 
 export function usePartnersStore() {
-  const [partners, setPartners] = useState<any[]>(() => getStoredData('partners', PARTNERS));
-  useEffect(() => {
-    const refresh = () => setPartners(getStoredData('partners', PARTNERS));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { partners, savePartners: (d: any[]) => saveStoredData('partners', d) };
+  const partners = useStoreValue<any[]>("partners", PARTNERS);
+  return { partners, savePartners: (d: any[]) => persist("partners", d) };
 }
 
 export function useMissionsStore() {
-  const [missions, setMissions] = useState<any>(() => getStoredData('missions', MISSIONS));
-  useEffect(() => {
-    const refresh = () => setMissions(getStoredData('missions', MISSIONS));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { missions, saveMissions: (d: any) => saveStoredData('missions', d) };
+  const missions = useStoreValue<any>("missions", MISSIONS);
+  return { missions, saveMissions: (d: any) => persist("missions", d) };
 }
 
 export function useCooperationStore() {
-  const [cooperation, setCooperation] = useState<any>(() => getStoredData('cooperation', COOPERATION));
-  useEffect(() => {
-    const refresh = () => setCooperation(getStoredData('cooperation', COOPERATION));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { cooperation, saveCooperation: (d: any) => saveStoredData('cooperation', d) };
+  const cooperation = useStoreValue<any>("cooperation", COOPERATION);
+  return { cooperation, saveCooperation: (d: any) => persist("cooperation", d) };
 }
 
 export function useInfraStore() {
-  const [infra, setInfra] = useState<any[]>(() => getStoredData('infra', INFRA));
-  useEffect(() => {
-    const refresh = () => setInfra(getStoredData('infra', INFRA));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { infra, saveInfra: (d: any[]) => saveStoredData('infra', d) };
+  const infra = useStoreValue<any[]>("infra", INFRA);
+  return { infra, saveInfra: (d: any[]) => persist("infra", d) };
 }
 
 const DEFAULT_MEDIA = [
@@ -170,14 +293,36 @@ const DEFAULT_MEDIA = [
 ];
 
 export function useMediaStore() {
-  const [media, setMedia] = useState<any[]>(() => getStoredData('media', DEFAULT_MEDIA));
-  useEffect(() => {
-    const refresh = () => setMedia(getStoredData('media', DEFAULT_MEDIA));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  return { media, saveMedia: (d: any[]) => saveStoredData('media', d) };
+  const media = useStoreValue<any[]>("media", DEFAULT_MEDIA);
+  return { media, saveMedia: (d: any[]) => persist("media", d) };
+}
+
+const DEFAULT_DOCUMENTS = [
+  { id: "decret-2008", category: "officiel", type: "Décret", label: "Décret n° 2008/179 du 22 mai 2008 (création)", url: "" },
+  { id: "decret-2012", category: "officiel", type: "Décret", label: "Décret n° 2012/307 du 25 juin 2012 (extension)", url: "" },
+  { id: "statut-personnel", category: "officiel", type: "Texte", label: "Statut du personnel", url: "" },
+  { id: "reglement-interieur", category: "officiel", type: "Texte", label: "Règlement intérieur", url: "" },
+  {
+    id: "fiche-bess-2026",
+    category: "formation",
+    type: "PDF (1.4 Mo)",
+    label: "Fiche d'Information — Stage BESS 2026",
+    description: "Modalités complètes d'admission et prérequis pour le Brevet d'Études Supérieures de Sécurité.",
+    url: "",
+  },
+  {
+    id: "memento-ordre-public",
+    category: "formation",
+    type: "PDF (2.1 Mo)",
+    label: "Mémo de préparation — Ordre public",
+    description: "Guide méthodologique officiel de préparation aux tests d'entrée des pôles spécialisés.",
+    url: "",
+  },
+];
+
+export function useDocumentsStore() {
+  const documents = useStoreValue<any[]>("documents", DEFAULT_DOCUMENTS);
+  return { documents, saveDocuments: (d: any[]) => persist("documents", d) };
 }
 
 // ─── Texts/config stores ──────────────────────────────────────────────────────
@@ -259,16 +404,12 @@ const DEFAULT_TEXTS: Record<string, string> = {
 };
 
 export function useTextsStore() {
-  const [texts, setTexts] = useState<Record<string, string>>(() => getStoredData('texts', DEFAULT_TEXTS));
-  useEffect(() => {
-    const refresh = () => setTexts(getStoredData('texts', DEFAULT_TEXTS));
-    window.addEventListener('eiforces_store_update', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('eiforces_store_update', refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-  const saveTexts = (newTexts: Record<string, string>) => saveStoredData('texts', newTexts);
-  return { texts, saveTexts };
+  const texts = useStoreValue<Record<string, string>>("texts", DEFAULT_TEXTS);
+  return { texts, saveTexts: (d: Record<string, string>) => persist("texts", d) };
 }
 
 // Convenience: get all default texts (used for reset)
 export const DEFAULT_TEXTS_EXPORT = DEFAULT_TEXTS;
+
+// Re-export pour les écrans d'administration.
+export type { ContentKey };

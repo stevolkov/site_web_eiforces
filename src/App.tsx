@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
@@ -6,6 +7,9 @@ import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminContent from "./pages/admin/AdminContent";
 import AdminMedia from "./pages/admin/AdminMedia";
+import AdminMessages from "./pages/admin/AdminMessages";
+import AdminUsers from "./pages/admin/AdminUsers";
+import { loadAllContent } from "./content/store";
 
 import HomePage from "./pages/HomePage";
 import OrganisationPage from "./pages/OrganisationPage";
@@ -29,6 +33,10 @@ import PolitiqueConfidentialitePage from "./pages/PolitiqueConfidentialitePage";
 import ScrollToTop from "./components/common/ScrollToTop";
 
 export default function App() {
+  useEffect(() => {
+    void loadAllContent();
+  }, []);
+
   return (
     <BrowserRouter>
       <ScrollToTop />
@@ -39,6 +47,8 @@ export default function App() {
           <Route index element={<AdminDashboard />} />
           <Route path="contenu" element={<AdminContent />} />
           <Route path="medias" element={<AdminMedia />} />
+          <Route path="messages" element={<AdminMessages />} />
+          <Route path="utilisateurs" element={<AdminUsers />} />
         </Route>
 
         {/* Public Routes */}

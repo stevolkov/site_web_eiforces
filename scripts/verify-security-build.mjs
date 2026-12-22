@@ -21,7 +21,14 @@ const indexHtml = readFileSync(join(DIST, "index.html"), "utf8");
 if (!/<meta http-equiv="Content-Security-Policy"/i.test(indexHtml)) {
   fail("CSP <meta> absente de dist/index.html.");
 }
-for (const directive of ["default-src 'self'", "script-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) {
+for (const directive of [
+  "default-src 'self'",
+  "script-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+]) {
   if (!indexHtml.includes(directive)) fail(`Directive CSP manquante dans le meta : ${directive}`);
 }
 if (!/<meta name="referrer" content="strict-origin-when-cross-origin"/i.test(indexHtml)) {

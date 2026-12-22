@@ -1,10 +1,13 @@
 import { FileText, Download, FileSearch, ClipboardList, Mail, Camera } from "lucide-react";
 import PageTitle from "../components/layout/PageTitle";
-import { usePublicationsStore } from "../content/store";
+import { usePublicationsStore, useDocumentsStore } from "../content/store";
+import { sanitizeExternalUrl } from "../security/url";
 import { Link } from "react-router-dom";
 
 export default function PublicationsPage() {
   const { publications } = usePublicationsStore();
+  const { documents } = useDocumentsStore();
+  const officialDocuments = documents.filter((doc: any) => doc.category === "officiel");
 
   return (
     <>
@@ -40,12 +43,20 @@ export default function PublicationsPage() {
                     {pub.desc || pub.excerpt || "Aucune description fournie."}
                   </p>
 
-                  <a 
-                    href="#" 
-                    className="inline-flex items-center gap-2 text-xs font-bold text-primary-700 hover:text-primary-900 uppercase tracking-wider"
-                  >
-                    <Download className="w-4 h-4" /> Télécharger le document complet (PDF)
-                  </a>
+                  {sanitizeExternalUrl(pub.url, "") ? (
+                    <a
+                      href={sanitizeExternalUrl(pub.url, "")}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-xs font-bold text-primary-700 hover:text-primary-900 uppercase tracking-wider"
+                    >
+                      <Download className="w-4 h-4" /> Télécharger le document complet (PDF)
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-xs font-bold text-ink-400 uppercase tracking-wider">
+                      <Download className="w-4 h-4" /> Document bientôt disponible en ligne
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
@@ -58,10 +69,28 @@ export default function PublicationsPage() {
                 Documents officiels & Réglementations
               </h3>
               <ul className="text-sm mt-3 space-y-2">
-                <li><a href="#" className="text-ink-700 hover:text-primary-700 inline-flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 shrink-0" /> Décret n° 2008/179 du 22 mai 2008 (création)</a></li>
-                <li><a href="#" className="text-ink-700 hover:text-primary-700 inline-flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 shrink-0" /> Décret n° 2012/307 du 25 juin 2012 (extension)</a></li>
-                <li><a href="#" className="text-ink-700 hover:text-primary-700 inline-flex items-center gap-1.5"><ClipboardList className="w-3.5 h-3.5 shrink-0" /> Statut du personnel</a></li>
-                <li><a href="#" className="text-ink-700 hover:text-primary-700 inline-flex items-center gap-1.5"><ClipboardList className="w-3.5 h-3.5 shrink-0" /> Règlement intérieur</a></li>
+                {officialDocuments.map((doc: any) => {
+                  const href = sanitizeExternalUrl(doc.url, "");
+                  const Icon = /décret/i.test(doc.type || "") ? FileText : ClipboardList;
+                  return (
+                    <li key={doc.id || doc.label}>
+                      {href ? (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-ink-700 hover:text-primary-700 inline-flex items-center gap-1.5"
+                        >
+                          <Icon className="w-3.5 h-3.5 shrink-0" /> {doc.label}
+                        </a>
+                      ) : (
+                        <span className="text-ink-500 inline-flex items-center gap-1.5">
+                          <Icon className="w-3.5 h-3.5 shrink-0" /> {doc.label}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
 

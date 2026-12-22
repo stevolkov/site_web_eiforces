@@ -40,7 +40,9 @@ export default function MediathequePage() {
               return (
                 <a
                   key={i}
-                  href="#"
+                  href={safeSrc || "#"}
+                  target={safeSrc ? "_blank" : undefined}
+                  rel={safeSrc ? "noopener noreferrer" : undefined}
                   className="group relative aspect-[4/3] rounded overflow-hidden border border-ink-200"
                 >
                   {safeSrc ? (

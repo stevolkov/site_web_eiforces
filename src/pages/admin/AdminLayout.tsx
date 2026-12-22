@@ -1,66 +1,120 @@
 import { useEffect, useState } from "react";
 import { Outlet, Navigate, Link, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, Image as ImageIcon, FileText, Settings, ShieldAlert, Users, LayoutDashboard } from "lucide-react";
+import { LogOut, Image as ImageIcon, FileText, ShieldAlert, Users, LayoutDashboard, Inbox, RefreshCw } from "lucide-react";
 import {
-  clearAdminSession,
-  clearLegacyAdminAuth,
-  getAdminSession,
-  SESSION_TTL_MS,
+  getCurrentAdmin,
+  onAdminAuthChange,
+  signOutAdmin,
+  type AdminProfile,
 } from "../../security/auth";
+import { loadAllContent, useContentStatus } from "../../content/store";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  // Lecture directe de sessionStorage à chaque rendu : la session est ainsi
-  // immédiatement prise en compte après la connexion ou la déconnexion.
-  const session = getAdminSession();
-  const [, setRevision] = useState(0);
+  const [profile, setProfile] = useState<AdminProfile | null>(null);
+  const [checking, setChecking] = useState(true);
+  const contentStatus = useContentStatus();
 
-  // Purge l'ancien marqueur booléen localStorage des versions précédentes.
   useEffect(() => {
-    clearLegacyAdminAuth();
+    let active = true;
+    void getCurrentAdmin().then((current) => {
+      if (!active) return;
+      setProfile(current);
+      setChecking(false);
+    });
+    const unsubscribe = onAdminAuthChange((next) => {
+      if (!active) return;
+      setProfile(next);
+      setChecking(false);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
-  // Déconnexion automatique à l'expiration de la session.
-  const expiresAt = session?.expiresAt;
   useEffect(() => {
-    if (!expiresAt) return;
-    const remaining = expiresAt - Date.now();
-    if (remaining <= 0) {
-      clearAdminSession();
-      setRevision((r) => r + 1);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      clearAdminSession();
-      setRevision((r) => r + 1);
-    }, Math.min(remaining, SESSION_TTL_MS));
-    return () => window.clearTimeout(timer);
-  }, [expiresAt]);
+    if (profile) void loadAllContent();
+  }, [profile]);
 
-  const isAuthenticated = Boolean(session);
+  const handleLogout = async () => {
+    await signOutAdmin();
+    setProfile(null);
+    navigate("/admin/login", { replace: true });
+  };
+
+  if (checking) {
+    return (
+      <div className="min-h-screen bg-gray-50 grid place-items-center text-sm text-gray-500">
+        Vérification de la session…
+      </div>
+    );
+  }
+
   const isLoginPage = location.pathname === "/admin/login";
 
-  if (!isAuthenticated && !isLoginPage) {
+  if (!profile && !isLoginPage) {
     return <Navigate to="/admin/login" replace />;
+  }
+
+  if (profile && isLoginPage) {
+    return <Navigate to="/admin" replace />;
   }
 
   if (isLoginPage) {
     return <Outlet />;
   }
 
-  const handleLogout = () => {
-    clearAdminSession();
-    setRevision((r) => r + 1);
-    navigate("/admin/login");
-  };
+  if (!profile) {
+    return null;
+  }
+
+  if (!contentStatus.ready && !contentStatus.error) {
+    return (
+      <div className="min-h-screen bg-gray-50 grid place-items-center">
+        <div className="text-center text-sm text-gray-500">
+          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-3 text-blue-600" />
+          Chargement du contenu depuis Supabase…
+        </div>
+      </div>
+    );
+  }
+
+  if (contentStatus.error && !contentStatus.ready) {
+    return (
+      <div className="min-h-screen bg-gray-50 grid place-items-center p-4">
+        <div className="max-w-md w-full bg-white border border-red-200 rounded-xl p-6 text-center space-y-4">
+          <ShieldAlert className="w-8 h-8 text-red-500 mx-auto" />
+          <div>
+            <h1 className="font-bold text-gray-900">Impossible de charger le contenu</h1>
+            <p className="text-sm text-gray-500 mt-1 break-words">{contentStatus.error}</p>
+          </div>
+          <div className="flex justify-center gap-3">
+            <button
+              onClick={() => { void loadAllContent(true); }}
+              className="px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
+            >
+              Réessayer
+            </button>
+            <button
+              onClick={() => { void handleLogout(); }}
+              className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition"
+            >
+              Déconnexion
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const navItems = [
     { name: "Tableau de bord", path: "/admin", icon: LayoutDashboard },
     { name: "Contenus & Textes", path: "/admin/contenu", icon: FileText },
     { name: "Médiathèque", path: "/admin/medias", icon: ImageIcon },
-    { name: "Utilisateurs", path: "#", icon: Users },
-    { name: "Paramètres", path: "#", icon: Settings },
+    { name: "Messages & formulaires", path: "/admin/messages", icon: Inbox },
+    ...(profile.role === "admin" ? [{ name: "Utilisateurs", path: "/admin/utilisateurs", icon: Users }] : []),
   ];
 
   return (
@@ -95,7 +149,7 @@ export default function AdminLayout() {
 
         <div className="p-4 border-t border-gray-800">
           <button
-            onClick={handleLogout}
+            onClick={() => { void handleLogout(); }}
             className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors w-full text-left"
           >
             <LogOut className="w-4 h-4 shrink-0" />
@@ -111,12 +165,21 @@ export default function AdminLayout() {
             {navItems.find((i) => i.path === location.pathname)?.name || "Administration"}
           </h1>
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
-              CM
+            <div className="text-right hidden sm:block">
+              <div className="text-xs font-semibold text-gray-700">{profile.email || profile.username || "Administrateur"}</div>
+              <div className="text-[10px] uppercase tracking-wider text-gray-400">{profile.role === "admin" ? "Administrateur" : "Éditeur"}</div>
+            </div>
+            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs uppercase">
+              {(profile.username || profile.email || "CM").slice(0, 2)}
             </div>
           </div>
         </header>
         <div className="p-6">
+          {contentStatus.lastSaveError && (
+            <div role="alert" className="mb-4 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">
+              {contentStatus.lastSaveError}
+            </div>
+          )}
           <Outlet />
         </div>
       </main>

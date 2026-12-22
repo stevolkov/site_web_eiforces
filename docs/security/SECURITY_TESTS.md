@@ -1,5 +1,10 @@
 # Tests et vérifications de sécurité — EIFORCES
 
+> **Note de mise à jour (22 décembre 2026).** Les résultats ci-dessous portent
+> sur l'audit pré-Supabase. La suite actuelle (`npm run test:security`) couvre
+> l'assainissement des URLs, la validation des formulaires, le nettoyage des
+> noms de fichiers Storage et les politiques RLS du schéma Supabase.
+
 - **Date d'exécution** : 22 décembre 2026
 - **Environnement** : Windows/PowerShell, Node `v24.13.0`, npm `11.6.2`.
 - **État du dépôt au moment des tests** : modifications locales non commitées, aucun déploiement.

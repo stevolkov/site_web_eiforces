@@ -2,6 +2,7 @@ import { FileText, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import PageTitle from "../components/layout/PageTitle";
 import { useTextsStore, usePublicationsStore, useVigieStore, useNotesStore } from "../content/store";
+import { sanitizeExternalUrl } from "../security/url";
 
 export default function RecherchePage() {
   const { texts } = useTextsStore();
@@ -86,7 +87,9 @@ export default function RecherchePage() {
             {vigie.map((v) => (
               <a
                 key={v.num}
-                href="#"
+                href={sanitizeExternalUrl(v.url, "") || "#"}
+                target={sanitizeExternalUrl(v.url, "") ? "_blank" : undefined}
+                rel={sanitizeExternalUrl(v.url, "") ? "noopener noreferrer" : undefined}
                 className="card p-5 hover:border-primary-400 transition group"
               >
                 <span className="pill">VIGIE n°{v.num}</span>
@@ -114,7 +117,12 @@ export default function RecherchePage() {
               <ul className="divide-y divide-ink-100 border-y border-ink-100">
                 {notes.map((n, i) => (
                   <li key={i}>
-                    <a href="#" className="flex items-center gap-4 py-3 hover:bg-ink-50/50 px-3 rounded transition">
+                    <a
+                      href={sanitizeExternalUrl(n.url, "") || "#"}
+                      target={sanitizeExternalUrl(n.url, "") ? "_blank" : undefined}
+                      rel={sanitizeExternalUrl(n.url, "") ? "noopener noreferrer" : undefined}
+                      className="flex items-center gap-4 py-3 hover:bg-ink-50/50 px-3 rounded transition"
+                    >
                       <span className="pill text-[10px]">{n.date}</span>
                       <span className="font-medium text-ink-800">{n.theme}</span>
                       <ArrowRight className="w-4 h-4 text-ink-400 ml-auto" />

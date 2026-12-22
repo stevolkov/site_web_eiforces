@@ -1,5 +1,10 @@
 # Corrections de sécurité appliquées — EIFORCES
 
+> **Note de mise à jour (22 décembre 2026).** Document **historique** portant sur
+> l'audit pré-Supabase. L'authentification PBKDF2 cliente, le stockage local et
+> les formulaires factices décrits ci-dessous ont été remplacés par Supabase
+> (Auth, RLS, Storage) ; voir `docs/backend/SUPABASE_SETUP.md`.
+
 - **Date** : 22 décembre 2026
 - **Périmètre** : durcissement du code source, des dépendances, du build et des configurations de déploiement.
 - **Contraintes respectées** : design et expérience utilisateur globalement inchangés, aucune fonctionnalité métier supprimée, aucune donnée supprimée, aucun changement de stack, aucun déploiement/push, aucun secret réel, aucune donnée transmise à un service externe supplémentaire, aucune protection désactivée.

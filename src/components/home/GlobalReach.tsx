@@ -2,11 +2,19 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { BookOpen, Globe2 } from "lucide-react";
 import CountUp from "../common/CountUp";
-import { STATS, DIRECTION, RECHERCHE } from "../../content/site";
+import { DIRECTION } from "../../content/site";
+import { useStatsStore, usePublicationsStore, useTextsStore } from "../../content/store";
+import { sanitizeMediaUrl } from "../../security/url";
 
 export default function GlobalReach() {
-  const trained = STATS.find((s) => s.icon === "users") ?? STATS[0];
-  const countries = STATS.find((s) => s.icon === "globe") ?? STATS[1];
+  const { stats } = useStatsStore();
+  const { publications } = usePublicationsStore();
+  const { texts } = useTextsStore();
+  const trained = stats.find((s: any) => s.icon === "users") ?? stats[0] ?? { value: 0, suffix: "" };
+  const countries = stats.find((s: any) => s.icon === "globe") ?? stats[1] ?? { value: 0, suffix: "" };
+  const dgName = texts.dg_name || DIRECTION.dg.name;
+  const dgRole = texts.dg_title || DIRECTION.dg.role;
+  const dgPhoto = sanitizeMediaUrl(texts.dg_photo, "/images/gouvernance/dg_gb_eiforces.jpg");
 
   return (
     <section className="py-20 lg:py-28 bg-white border-b border-ink-100">
@@ -32,8 +40,8 @@ export default function GlobalReach() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
               <div className="w-28 h-36 shrink-0 bg-white border border-blue-100 shadow-md overflow-hidden rounded-md">
                 <img
-                  src="/images/gouvernance/dg_gb_eiforces.jpg"
-                  alt={DIRECTION.dg.name}
+                  src={dgPhoto}
+                  alt={dgName}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -43,10 +51,10 @@ export default function GlobalReach() {
                   DIRECTION GÉNÉRALE
                 </span>
                 <h3 className="font-display text-xl font-bold text-black mt-1">
-                  {DIRECTION.dg.name}
+                  {dgName}
                 </h3>
                 <p className="text-xs text-blue-800 font-semibold mt-1">
-                  {DIRECTION.dg.role}
+                  {dgRole}
                 </p>
                 <p className="text-xs text-black/70 mt-3 leading-relaxed">
                   "L'EIFORCES s'attache à promouvoir une doctrine africaine commune des opérations de paix."
@@ -88,7 +96,7 @@ export default function GlobalReach() {
             </h3>
 
             <div className="mt-6 divide-y divide-blue-100 border-t border-b border-blue-100">
-              {RECHERCHE.publications.slice(0, 3).map((p, i) => (
+              {publications.slice(0, 3).map((p: any, i: number) => (
                 <motion.div
                   key={p.title}
                   initial={{ opacity: 0, y: 10 }}

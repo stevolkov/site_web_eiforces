@@ -1,8 +1,25 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Mail, Phone, MapPin, Send, ShieldCheck, ExternalLink } from "lucide-react";
+import { Mail, Phone, MapPin, Send, ShieldCheck, ExternalLink, Loader2 } from "lucide-react";
 import { SITE } from "../../content/site";
+import { subscribeNewsletter, type FormActionResult } from "../../lib/forms";
 
 export default function Footer() {
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterSending, setNewsletterSending] = useState(false);
+  const [newsletterFeedback, setNewsletterFeedback] = useState<FormActionResult | null>(null);
+
+  const handleNewsletter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newsletterSending) return;
+    setNewsletterSending(true);
+    setNewsletterFeedback(null);
+    const result = await subscribeNewsletter(newsletterEmail);
+    setNewsletterFeedback(result);
+    if (result.ok) setNewsletterEmail("");
+    setNewsletterSending(false);
+  };
+
   return (
     <footer className="bg-gray-100 text-gray-900 border-t border-gray-200">
 
@@ -34,11 +51,11 @@ export default function Footer() {
             </div>
 
             {/* Newsletter line */}
-            <div className="mt-6 pt-6 border-t border-gray-200">
+            <div id="footer-newsletter" className="mt-6 pt-6 border-t border-gray-200 scroll-mt-28">
               <div className="text-xs font-mono text-gray-600 uppercase tracking-wider mb-3 font-semibold">
                 Recevoir les communiqués & publications
               </div>
-              <form className="flex gap-2" onSubmit={(e) => e.preventDefault()}>
+              <form className="flex gap-2" onSubmit={handleNewsletter}>
                 <input
                   type="email"
                   name="newsletter-email"
@@ -46,13 +63,23 @@ export default function Footer() {
                   autoComplete="email"
                   required
                   maxLength={254}
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
                   placeholder="votre@institution.org"
                   className="flex-1 min-w-0 bg-white border border-gray-200 rounded-md text-gray-900 text-sm placeholder:text-gray-400 px-3 py-2.5 focus:outline-none focus:border-gray-400 transition shadow-sm"
                 />
-                <button type="submit" aria-label="S'inscrire aux communiqués" className="shrink-0 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 py-2.5 flex items-center gap-1.5 transition rounded-md shadow-sm">
-                  <Send className="w-4 h-4" />
+                <button type="submit" disabled={newsletterSending} aria-label="S'inscrire aux communiqués" className="shrink-0 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 py-2.5 flex items-center gap-1.5 transition rounded-md shadow-sm disabled:opacity-60">
+                  {newsletterSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 </button>
               </form>
+              {newsletterFeedback && (
+                <p
+                  role={newsletterFeedback.ok ? "status" : "alert"}
+                  className={`mt-2 text-xs leading-relaxed ${newsletterFeedback.ok ? "text-emerald-700" : "text-red-600"}`}
+                >
+                  {newsletterFeedback.message}
+                </p>
+              )}
             </div>
           </div>
 

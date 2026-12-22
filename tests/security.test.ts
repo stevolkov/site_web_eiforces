@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   sanitizeExternalUrl,
   sanitizeMediaUrl,
@@ -7,18 +8,11 @@ import {
   sanitizeMailtoHref,
 } from "../src/security/url.ts";
 import {
-  ADMIN_LOCKOUT_KEY,
-  ADMIN_SESSION_KEY,
-  PASSWORD_HASH_PREFIX,
-  SESSION_TTL_MS,
-  authenticateAdmin,
-  createSessionRecord,
-  hashPassword,
-  isValidSessionRecord,
-  parsePasswordHash,
-  readAdminConfig,
-  verifyPassword,
-} from "../src/security/auth.ts";
+  clampText,
+  isValidEmail,
+  isValidHttpUrl,
+  sanitizeStorageFileName,
+} from "../src/lib/validation.ts";
 
 test("sanitizeExternalUrl accepte les liens légitimes", () => {
   assert.equal(sanitizeExternalUrl("https://example.org/communique.pdf"), "https://example.org/communique.pdf");
@@ -60,99 +54,44 @@ test("sanitizePhoneHref et sanitizeMailtoHref filtrent les caractères dangereux
   assert.equal(sanitizeMailtoHref("javascript:alert(1)"), "#");
 });
 
-test("PBKDF2 : génération, format et vérification", async () => {
-  const stored = await hashPassword("mot-de-passe-test-solide", 100_000);
-  assert.ok(stored.startsWith(`${PASSWORD_HASH_PREFIX}$100000$`));
-  const parsed = parsePasswordHash(stored);
-  assert.ok(parsed);
-  assert.equal(parsed.iterations, 100_000);
-  assert.equal(parsed.salt.length, 16);
-  assert.equal(parsed.hash.length, 32);
-  assert.equal(await verifyPassword("mot-de-passe-test-solide", stored), true);
-  assert.equal(await verifyPassword("mauvais-mot-de-passe", stored), false);
+test("validation des formulaires : e-mails, URLs et longueurs", () => {
+  assert.equal(isValidEmail("Contact@EIFORCES.gov.cm"), "contact@eiforces.gov.cm");
+  assert.equal(isValidEmail("pas-un-email"), null);
+  assert.equal(isValidEmail("a@b"), null);
+  assert.equal(isValidEmail("contact@eiforces.gov.cm\r\nBcc: x@y.z"), null);
+  assert.equal(isValidHttpUrl("https://xxxxx.supabase.co"), true);
+  assert.equal(isValidHttpUrl("javascript:alert(1)"), false);
+  assert.equal(isValidHttpUrl("https://user:pass@xxxxx.supabase.co"), false);
+  assert.equal(clampText("  bonjour  ", 5), "bonjo");
 });
 
-test("parsePasswordHash rejette les formats faibles ou corrompus", () => {
-  assert.equal(parsePasswordHash(""), null);
-  assert.equal(parsePasswordHash("pbkdf2_sha256$1000$c2VsdHNhbHRzYWx0c2FsdA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="), null);
-  assert.equal(parsePasswordHash("pbkdf2_sha256$600000$bad$hash"), null);
-  assert.equal(parsePasswordHash("md5$1$a$b"), null);
+test("sanitizeStorageFileName nettoie les chemins et caractères spéciaux", () => {
+  assert.equal(sanitizeStorageFileName("../../etc/passwd"), "passwd");
+  assert.equal(sanitizeStorageFileName("photo été (1).JPG"), "photo-t-1-.JPG");
+  assert.equal(sanitizeStorageFileName(""), "fichier");
 });
 
-test("Session : création, expiration et validation de forme", () => {
-  const now = 1_800_000_000_000;
-  const session = createSessionRecord("admin", now);
-  assert.equal(isValidSessionRecord(session, now), true);
-  assert.equal(session.expiresAt, now + SESSION_TTL_MS);
-  assert.equal(isValidSessionRecord(session, session.expiresAt), false);
-  assert.equal(isValidSessionRecord({ ...session, token: "trop-court" }, now), false);
-  assert.equal(isValidSessionRecord({ ...session, expiresAt: now + SESSION_TTL_MS * 10 }, now), false);
-  assert.equal(isValidSessionRecord(null, now), false);
+const migration = readFileSync(
+  new URL("../supabase/migrations/20261222000000_init_eiforces.sql", import.meta.url),
+  "utf8",
+);
+
+test("le schéma Supabase active RLS sur toutes les tables applicatives", () => {
+  for (const table of [
+    "profiles",
+    "site_content",
+    "contact_messages",
+    "reports",
+    "newsletter_subscribers",
+    "activity_log",
+  ]) {
+    assert.match(migration, new RegExp(`alter table public\\.${table} enable row level security`, "i"));
+  }
 });
 
-class MemoryStorage {
-  private readonly data = new Map<string, string>();
-  getItem(key: string) {
-    return this.data.has(key) ? this.data.get(key)! : null;
-  }
-  setItem(key: string, value: string) {
-    this.data.set(key, String(value));
-  }
-  removeItem(key: string) {
-    this.data.delete(key);
-  }
-}
-
-test("Configuration admin : refuse l'absence ou un hash invalide", () => {
-  assert.equal(readAdminConfig({}), null);
-  assert.equal(readAdminConfig({ VITE_ADMIN_USERNAME: "admin", VITE_ADMIN_PASSWORD_HASH: "admin" }), null);
-  assert.equal(
-    readAdminConfig({ VITE_ADMIN_USERNAME: "admin", VITE_ADMIN_PASSWORD_HASH: "pbkdf2_sha256$1000$c2VsdHNhbHRzYWx0c2FsdA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" }),
-    null,
-  );
-});
-
-test("authenticateAdmin : succès, échec, verrouillage après 5 tentatives", async () => {
-  const hash = await hashPassword("phrase-de-passe-admin-test", 100_000);
-  const env = { VITE_ADMIN_USERNAME: "admin", VITE_ADMIN_PASSWORD_HASH: hash };
-  const localStore = new MemoryStorage();
-  const sessionStore = new MemoryStorage();
-  const base = 1_800_000_000_000;
-
-  const notConfigured = await authenticateAdmin("admin", "x", { env: {}, localStore, sessionStore, now: base });
-  assert.equal(notConfigured.ok, false);
-  assert.equal(!notConfigured.ok && notConfigured.reason, "not_configured");
-
-  const success = await authenticateAdmin("admin", "phrase-de-passe-admin-test", {
-    env, localStore, sessionStore, now: base,
-  });
-  assert.equal(success.ok, true);
-  if (success.ok) {
-    assert.equal(success.session.username, "admin");
-    const stored = JSON.parse(sessionStore.getItem(ADMIN_SESSION_KEY)!);
-    assert.equal(isValidSessionRecord(stored, base), true);
-    assert.equal(stored.token, success.session.token);
-  }
-  assert.equal(localStore.getItem(ADMIN_LOCKOUT_KEY), null);
-
-  for (let i = 0; i < 5; i += 1) {
-    const failure = await authenticateAdmin("admin", "mauvais-mot-de-passe", {
-      env, localStore, sessionStore, now: base + i,
-    });
-    assert.equal(failure.ok, false);
-    assert.equal(!failure.ok && failure.reason, "invalid");
-  }
-  const locked = await authenticateAdmin("admin", "phrase-de-passe-admin-test", {
-    env, localStore, sessionStore, now: base + 10,
-  });
-  assert.equal(locked.ok, false);
-  assert.equal(!locked.ok && locked.reason, "locked");
-  if (!locked.ok && locked.reason === "locked") {
-    assert.ok((locked.retryAfterMs ?? 0) > 0);
-  }
-  // Après expiration du verrouillage, les bons identifiants fonctionnent à nouveau.
-  const afterLockout = await authenticateAdmin("admin", "phrase-de-passe-admin-test", {
-    env, localStore, sessionStore, now: base + 15 * 60 * 1000 + 1000,
-  });
-  assert.equal(afterLockout.ok, true);
+test("le schéma Supabase réserve les écritures de contenu au staff et les lectures publiques", () => {
+  assert.match(migration, /site_content_public_read[\s\S]*?for select to anon, authenticated/i);
+  assert.match(migration, /site_content_staff_insert[\s\S]*?with check \(public\.is_staff\(\)\)/i);
+  assert.match(migration, /media_staff_insert[\s\S]*?bucket_id = 'media' and public\.is_staff\(\)/i);
+  assert.match(migration, /contact_messages_public_insert[\s\S]*?with check/i);
 });

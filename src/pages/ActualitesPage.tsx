@@ -4,7 +4,7 @@ import PageTitle from "../components/layout/PageTitle";
 import { useNewsStore } from "../content/store";
 import { useState, useMemo } from "react";
 import { useHashScroll } from "../hooks/useHashScroll";
-import { sanitizeMediaUrl } from "../security/url";
+import { sanitizeExternalUrl, sanitizeMediaUrl } from "../security/url";
 
 export default function ActualitesPage() {
   useHashScroll();
@@ -64,9 +64,16 @@ export default function ActualitesPage() {
                 <div className="p-5 flex-1 flex flex-col">
                   <h3 className="font-display font-bold text-lg text-ink-900 leading-snug">{n.title}</h3>
                   <p className="text-sm text-ink-600 mt-2 flex-1">{n.excerpt}</p>
-                  <a href="#" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-900">
-                    Lire l'article <ArrowRight className="w-4 h-4" />
-                  </a>
+                  {sanitizeExternalUrl(n.url, "") && (
+                    <a
+                      href={sanitizeExternalUrl(n.url, "")}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-900"
+                    >
+                      Lire l'article <ArrowRight className="w-4 h-4" />
+                    </a>
+                  )}
                 </div>
               </motion.article>
             ))}

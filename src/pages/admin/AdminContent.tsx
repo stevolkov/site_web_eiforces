@@ -3,12 +3,13 @@ import { Plus, Edit2, Trash2, CheckCircle, Save, X, RefreshCw } from "lucide-rea
 import {
   useNewsStore, usePublicationsStore, useFormationsStore, useConcoursStore,
   useTextsStore, useVigieStore, useNotesStore, useMissionsStore,
-  useCooperationStore, useInfraStore, useStatsStore, useMediaStore
+  useCooperationStore, useInfraStore, useStatsStore, useMediaStore,
+  useDocumentsStore, resetAllContent
 } from "../../content/store";
 import { sanitizeMediaUrl } from "../../security/url";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type MainTab = "accueil" | "organisation" | "infrastructures" | "formations" | "recherche" | "cooperation" | "actualites" | "concours" | "mediatheque" | "contact";
+type MainTab = "accueil" | "organisation" | "infrastructures" | "formations" | "recherche" | "cooperation" | "actualites" | "concours" | "mediatheque" | "documents" | "contact";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function Field({ label, value, onChange, multiline = false, rows = 2, placeholder = "" }: {
@@ -380,12 +381,13 @@ function TabRecherche() {
           <span className="text-sm font-semibold text-gray-800">{item.title}</span>
           <p className="text-xs text-gray-500 mt-0.5">{item.desc}</p></div>
         )}
-        emptyItem={{ type: "Note", title: "", desc: "" }}
+        emptyItem={{ type: "Note", title: "", desc: "", url: "" }}
         renderForm={(item: any, onChange) => (
           <>
             <Field label="Type (Périodique, Revue, Note, Colloque…)" value={item.type || ""} onChange={v => onChange({ ...item, type: v })} />
             <Field label="Titre" value={item.title || ""} onChange={v => onChange({ ...item, title: v })} />
             <Field label="Description" value={item.desc || ""} onChange={v => onChange({ ...item, desc: v })} multiline rows={3} />
+            <Field label="URL du document (PDF)" value={item.url || ""} onChange={v => onChange({ ...item, url: v })} placeholder="https://…/document.pdf (copier le lien depuis la Médiathèque)" />
           </>
         )}
       />
@@ -400,12 +402,13 @@ function TabRecherche() {
           <span className="text-xs text-gray-500">{item.year}</span>
           <p className="text-sm text-gray-800 font-medium mt-0.5">{item.theme}</p></div>
         )}
-        emptyItem={{ num: "", year: new Date().getFullYear(), theme: "" }}
+        emptyItem={{ num: "", year: new Date().getFullYear(), theme: "", url: "" }}
         renderForm={(item: any, onChange) => (
           <>
             <Field label="Numéro (ex: 013)" value={String(item.num || "")} onChange={v => onChange({ ...item, num: v })} />
             <Field label="Année" value={String(item.year || "")} onChange={v => onChange({ ...item, year: Number(v) })} />
             <Field label="Thème / Titre du numéro" value={item.theme || ""} onChange={v => onChange({ ...item, theme: v })} />
+            <Field label="URL du document (PDF)" value={item.url || ""} onChange={v => onChange({ ...item, url: v })} placeholder="https://…/vigie-013.pdf" />
           </>
         )}
       />
@@ -418,11 +421,12 @@ function TabRecherche() {
           <div><span className="text-xs font-mono text-blue-600">{item.date}</span>
           <span className="text-sm text-gray-800 ml-2">{item.theme}</span></div>
         )}
-        emptyItem={{ date: "", theme: "" }}
+        emptyItem={{ date: "", theme: "", url: "" }}
         renderForm={(item: any, onChange) => (
           <>
             <Field label="Date de publication (ex: Mars 2024)" value={item.date || ""} onChange={v => onChange({ ...item, date: v })} />
             <Field label="Thème / Titre de la note" value={item.theme || ""} onChange={v => onChange({ ...item, theme: v })} />
+            <Field label="URL du document (PDF)" value={item.url || ""} onChange={v => onChange({ ...item, url: v })} placeholder="https://…/note.pdf" />
           </>
         )}
       />
@@ -530,7 +534,7 @@ function TabActualites() {
             <p className="text-xs text-gray-500 line-clamp-1">{item.excerpt}</p>
           </div>
         )}
-        emptyItem={{ category: "Actualité", title: "", date: new Date().toISOString().split("T")[0], excerpt: "" }}
+        emptyItem={{ category: "Actualité", title: "", date: new Date().toISOString().split("T")[0], excerpt: "", url: "", image: "" }}
         renderForm={(item: any, onChange) => (
           <>
             <Field label="Titre" value={item.title || ""} onChange={v => onChange({ ...item, title: v })} />
@@ -543,6 +547,8 @@ function TabActualites() {
               </div>
             </div>
             <Field label="Résumé / Extrait" value={item.excerpt || ""} onChange={v => onChange({ ...item, excerpt: v })} multiline rows={4} />
+            <Field label="URL de l'article / communiqué (optionnel)" value={item.url || ""} onChange={v => onChange({ ...item, url: v })} placeholder="https://…" />
+            <Field label="URL de l'image (optionnel)" value={item.image || ""} onChange={v => onChange({ ...item, image: v })} placeholder="https://…/photo.jpg" />
           </>
         )}
       />
@@ -720,6 +726,59 @@ function TabMediatheque() {
   );
 }
 
+// ─── TAB: Documents & PDF ────────────────────────────────────────────────────
+function TabDocuments() {
+  const { documents, saveDocuments } = useDocumentsStore();
+
+  return (
+    <div className="space-y-6">
+      <SectionCard title="📎 Documents officiels & fiches pédagogiques">
+        <p className="text-sm text-gray-500">
+          Téléversez les PDF depuis la page <strong>Médiathèque</strong> (<code>/admin/medias</code>), copiez leur lien public,
+          puis collez-le dans le champ « URL du document » ci-dessous. Vous pouvez aussi utiliser n'importe quelle URL HTTPS.
+        </p>
+      </SectionCard>
+
+      <ListManager
+        title="📚 Documents téléchargeables"
+        items={documents}
+        onSave={saveDocuments}
+        renderRow={(item: any) => (
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded">{item.category || "document"}</span>
+              <span className="text-sm font-semibold text-gray-800">{item.label}</span>
+            </div>
+            <p className="text-xs text-gray-500 mt-0.5 truncate">{item.url || "Aucune URL renseignée (document non téléchargeable)"}</p>
+          </div>
+        )}
+        emptyItem={{ id: `doc-${Date.now()}`, category: "officiel", type: "PDF", label: "", description: "", url: "" }}
+        renderForm={(item: any, onChange) => (
+          <>
+            <Field label="Libellé du document" value={item.label || ""} onChange={v => onChange({ ...item, label: v })} />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Catégorie</label>
+                <select
+                  value={item.category || "officiel"}
+                  onChange={(e) => onChange({ ...item, category: e.target.value })}
+                  className="w-full border border-gray-300 rounded px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="officiel">Documents officiels (Publications)</option>
+                  <option value="formation">Fiches pédagogiques (Formations)</option>
+                </select>
+              </div>
+              <Field label="Type / Taille (ex: PDF 1.4 Mo)" value={item.type || ""} onChange={v => onChange({ ...item, type: v })} />
+            </div>
+            <Field label="Description (optionnel)" value={item.description || ""} onChange={v => onChange({ ...item, description: v })} multiline rows={2} />
+            <Field label="URL du document (PDF)" value={item.url || ""} onChange={v => onChange({ ...item, url: v })} placeholder="https://…/document.pdf" />
+          </>
+        )}
+      />
+    </div>
+  );
+}
+
 // ─── MAIN ADMIN CONTENT ───────────────────────────────────────────────────────
 export default function AdminContent() {
   const [tab, setTab] = useState<MainTab>("accueil");
@@ -734,17 +793,15 @@ export default function AdminContent() {
     { id: "actualites", label: "Actualités", emoji: "📰" },
     { id: "concours", label: "Concours", emoji: "📝" },
     { id: "mediatheque", label: "Médiathèque", emoji: "🖼️" },
+    { id: "documents", label: "Documents & PDF", emoji: "📎" },
     { id: "contact", label: "Contact", emoji: "📞" },
   ];
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (confirm("⚠️ Réinitialiser TOUT le contenu du site aux valeurs par défaut ? Cette action est irréversible.")) {
-      // Clear all stored data
-      const keys = ["news", "publications", "formations", "concours", "stats", "vigie", "notes",
-        "missions", "cooperation", "infra", "texts", "partners"];
-      keys.forEach(k => localStorage.removeItem(`eiforces_db_${k}`));
-      window.dispatchEvent(new Event("eiforces_store_update"));
-      alert("✅ Contenu réinitialisé aux valeurs par défaut.");
+      const ok = await resetAllContent();
+      if (ok) alert("✅ Contenu réinitialisé aux valeurs par défaut (Supabase).");
+      else alert("❌ La réinitialisation a échoué. Consultez le message d'erreur en haut de page.");
     }
   };
 
@@ -756,10 +813,10 @@ export default function AdminContent() {
           <div>
             <h2 className="text-lg font-bold text-gray-800">Gestion Globale du Contenu du Site</h2>
             <p className="text-sm text-gray-500 mt-0.5">
-              Chaque section de chaque page est éditable ici. Les modifications sont instantanément visibles sur le site.
+              Chaque section est enregistrée dans Supabase et publiée pour tous les visiteurs.
             </p>
           </div>
-          <button onClick={handleReset}
+          <button onClick={() => { void handleReset(); }}
             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-red-600 border border-red-200 rounded-md hover:bg-red-50 transition">
             <RefreshCw className="w-3.5 h-3.5" /> Réinitialiser tout
           </button>
@@ -785,7 +842,7 @@ export default function AdminContent() {
         <div className="p-5">
           <div className="flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-200 rounded-md px-3 py-2">
             <CheckCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>Vous éditez la page <strong>{TABS.find(t => t.id === tab)?.label}</strong>. Toute modification est appliquée en temps réel sur le site public.</span>
+            <span>Vous éditez la page <strong>{TABS.find(t => t.id === tab)?.label}</strong>. Les modifications sont enregistrées dans Supabase et visibles par tous les visiteurs.</span>
           </div>
         </div>
       </div>
@@ -801,6 +858,7 @@ export default function AdminContent() {
         {tab === "actualites" && <TabActualites />}
         {tab === "concours" && <TabConcours />}
         {tab === "mediatheque" && <TabMediatheque />}
+        {tab === "documents" && <TabDocuments />}
         {tab === "contact" && <TabContact />}
       </div>
     </div>

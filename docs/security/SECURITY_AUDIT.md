@@ -1,5 +1,12 @@
 # Audit de sécurité — EIFORCES
 
+> **Note de mise à jour (22 décembre 2026).** Cet audit est **historique** : il
+> décrit l'état de l'application avant l'intégration Supabase (authentification
+> PBKDF2 cliente, contenus en `localStorage`, formulaires factices). Ces points
+> sont remplacés par Supabase Auth + RLS + Storage ; voir
+> `docs/backend/SUPABASE_SETUP.md`, `SECURITY_REMAINING_RISKS.md` et la
+> checklist `PRODUCTION_SECURITY_CHECKLIST.md` pour l'état actuel.
+
 - **Date** : 22 décembre 2026
 - **Périmètre** : application React/Vite EIFORCES (site vitrine public + portail d'administration frontend), dépendances, configuration de build et artefacts de production.
 - **Version auditée** : commit `12ceadb` + modifications locales de durcissement (non commitées, non déployées).

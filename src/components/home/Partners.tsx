@@ -1,8 +1,10 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { PARTNERS, SITE } from "../../content/site";
+import { SITE } from "../../content/site";
+import { usePartnersStore } from "../../content/store";
 
 export default function Partners() {
+  const { partners } = usePartnersStore();
   return (
     <section className="bg-white sec-pad border-y border-blue-100 py-16">
       <div className="container-12">
@@ -16,7 +18,7 @@ export default function Partners() {
         </div>
 
         <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-3">
-          {PARTNERS.map((p, i) => (
+          {partners.map((p: any, i: number) => (
             <motion.div
               key={p.label}
               initial={{ opacity: 0, y: 10 }}
