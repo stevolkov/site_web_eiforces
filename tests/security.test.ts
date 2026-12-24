@@ -75,6 +75,10 @@ const migration = readFileSync(
   new URL("../supabase/migrations/20261222000000_init_eiforces.sql", import.meta.url),
   "utf8",
 );
+const mediaTransactionsMigration = readFileSync(
+  new URL("../supabase/migrations/20261225000000_media_transactions.sql", import.meta.url),
+  "utf8",
+);
 
 test("le schéma Supabase active RLS sur toutes les tables applicatives", () => {
   for (const table of [
@@ -94,4 +98,18 @@ test("le schéma Supabase réserve les écritures de contenu au staff et les lec
   assert.match(migration, /site_content_staff_insert[\s\S]*?with check \(public\.is_staff\(\)\)/i);
   assert.match(migration, /media_staff_insert[\s\S]*?bucket_id = 'media' and public\.is_staff\(\)/i);
   assert.match(migration, /contact_messages_public_insert[\s\S]*?with check/i);
+});
+
+test("les fonctions média transactionnelles restent réservées au staff", () => {
+  for (const fn of [
+    "create_media_asset_record",
+    "replace_media_asset_version",
+    "restore_media_asset_version",
+    "assign_media_slot",
+  ]) {
+    assert.match(mediaTransactionsMigration, new RegExp(`create or replace function public\\.${fn}`, "i"));
+  }
+  assert.match(mediaTransactionsMigration, /if not public\.is_staff\(\) then[\s\S]*?raise exception/i);
+  assert.match(mediaTransactionsMigration, /revoke all on function public\.create_media_asset_record/i);
+  assert.match(mediaTransactionsMigration, /grant execute on function public\.create_media_asset_record/i);
 });

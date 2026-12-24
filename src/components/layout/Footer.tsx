@@ -89,7 +89,7 @@ export default function Footer() {
           {/* Links Block: Présentation */}
           <div className="lg:col-span-2">
             <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-gray-900 mb-5">
-              Présentation
+              {texts.footer_links_presentation_title || "Présentation"}
             </h4>
             <FooterLinks items={parseFooterLinks(texts.footer_links_presentation_raw, [
               ["Organisation", "/organisation"],
@@ -103,7 +103,7 @@ export default function Footer() {
           {/* Links Block: Activités */}
           <div className="lg:col-span-2">
             <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-gray-900 mb-5">
-              Formation & Recherche
+              {texts.footer_links_activities_title || "Formation & Recherche"}
             </h4>
             <FooterLinks items={parseFooterLinks(texts.footer_links_activities_raw, [
               ["Formations Supérieures", "/formations"],
@@ -117,7 +117,7 @@ export default function Footer() {
           {/* Links Block: Accès rapide */}
           <div className="lg:col-span-2">
             <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-gray-900 mb-5">
-              Accès Rapide
+              {texts.footer_links_quick_title || "Accès Rapide"}
             </h4>
             <FooterLinks items={parseFooterLinks(texts.footer_links_quick_raw, [
               ["Actualités", "/actualites"],
@@ -130,7 +130,7 @@ export default function Footer() {
           {/* Contact Column */}
           <div className="lg:col-span-2">
             <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-gray-900 mb-5">
-              Coordonnées
+              {texts.footer_contact_title || "Coordonnées"}
             </h4>
             <ul className="space-y-4 text-sm text-gray-600">
               <li className="flex items-start gap-2.5">

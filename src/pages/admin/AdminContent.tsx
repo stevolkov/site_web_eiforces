@@ -2691,6 +2691,28 @@ function TabPages({ onDirtyChange }: TabProps) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
+              label="Titre de la colonne Présentation"
+              value={textDraft.value.footer_links_presentation_title || ""}
+              onChange={(event) => set("footer_links_presentation_title", event.target.value)}
+            />
+            <TextField
+              label="Titre de la colonne Formation & Recherche"
+              value={textDraft.value.footer_links_activities_title || ""}
+              onChange={(event) => set("footer_links_activities_title", event.target.value)}
+            />
+            <TextField
+              label="Titre de la colonne Accès Rapide"
+              value={textDraft.value.footer_links_quick_title || ""}
+              onChange={(event) => set("footer_links_quick_title", event.target.value)}
+            />
+            <TextField
+              label="Titre de la colonne Coordonnées"
+              value={textDraft.value.footer_contact_title || ""}
+              onChange={(event) => set("footer_contact_title", event.target.value)}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
               label="Téléphone secondaire"
               value={textDraft.value.contact_phone_alt || ""}
               onChange={(event) => set("contact_phone_alt", event.target.value)}

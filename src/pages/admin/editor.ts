@@ -68,6 +68,7 @@ export function useEditorSave() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<SaveFeedback | null>(null);
   const savingRef = useRef(false);
+  const lastSuccessAt = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -86,7 +87,7 @@ export function useEditorSave() {
   }, []);
 
   const run = useCallback(async (tasks: SaveTask[]) => {
-    if (savingRef.current) return;
+    if (savingRef.current || Date.now() - lastSuccessAt.current < 500) return;
     const pending = tasks.filter((task) => task.dirty);
     if (pending.length === 0) return;
 
@@ -117,6 +118,7 @@ export function useEditorSave() {
             : `Enregistrement incomplet : ${failures.join(", ")} n'ont pas pu être enregistrés. Les modifications concernées restent à l'écran : réessayez.`,
       });
     } else {
+      lastSuccessAt.current = Date.now();
       setFeedback({ variant: "success", message: "Modifications enregistrées et publiées. Le serveur a confirmé la mise à jour." });
       timerRef.current = setTimeout(() => {
         setFeedback(null);

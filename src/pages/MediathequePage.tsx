@@ -1,7 +1,12 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Image as ImageIcon, Video, FileText, Newspaper, LayoutGrid } from "lucide-react";
 import PageTitle from "../components/layout/PageTitle";
 import { useMediaStore, useTextsStore } from "../content/store";
+import {
+  loadMediaLibrary,
+  useMediaLibraryState,
+  type MediaAsset,
+} from "../content/mediaLibrary";
 import { sanitizeMediaUrl } from "../security/url";
 
 type MediaFilter = "all" | "photo" | "video" | "document" | "presse";
@@ -17,10 +22,62 @@ const FILTERS: { value: MediaFilter; icon: typeof ImageIcon; label: string }[] =
 export default function MediathequePage() {
   const { media } = useMediaStore();
   const { texts } = useTextsStore();
+  const library = useMediaLibraryState();
   const [filter, setFilter] = useState<MediaFilter>("all");
-  const items = ((media || []) as any[]).filter(
-    (item) => filter === "all" || (item.type || "photo") === filter,
-  );
+
+  useEffect(() => {
+    void loadMediaLibrary();
+  }, []);
+
+  const items = useMemo(() => {
+    const legacy = (media || []) as {
+      id?: string;
+      title?: string;
+      type?: string;
+      src?: string;
+      url?: string;
+      date?: string;
+    }[];
+    const central = library.assets
+      .filter((asset) => asset.status === "active")
+      .map((asset: MediaAsset) => ({
+        id: asset.id,
+        title: asset.title,
+        type: asset.kind,
+        src: asset.url || asset.current?.public_url || "",
+        date: new Date(asset.created_at).toLocaleDateString("fr-FR", {
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        }),
+        alt: asset.alt_text || asset.title,
+      }));
+    const urls = new Set(
+      central
+        .map((item) => sanitizeMediaUrl(item.src))
+        .filter(Boolean),
+    );
+    const combined = [
+      ...central,
+      ...legacy
+        .filter((item) => {
+          const url = sanitizeMediaUrl(item.src || item.url || "");
+          return Boolean(url) && !urls.has(url);
+        })
+        .map((item) => ({
+          id: item.id,
+          title: item.title || "",
+          type: item.type || "photo",
+          src: item.src || item.url || "",
+          date: item.date,
+          alt: item.title || "",
+        })),
+    ];
+    return combined.filter((item) => {
+      if (!sanitizeMediaUrl(item.src)) return false;
+      return filter === "all" || item.type === filter;
+    });
+  }, [filter, library.assets, media]);
 
   return (
     <>
@@ -67,7 +124,7 @@ export default function MediathequePage() {
             </p>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4">
-              {items.map((g: any, i: number) => {
+              {items.map((g, i) => {
                 const safeSrc = sanitizeMediaUrl(g.src);
                 return (
                   <a
@@ -78,7 +135,7 @@ export default function MediathequePage() {
                     className="group relative aspect-[4/3] rounded overflow-hidden border border-ink-200"
                   >
                     {safeSrc ? (
-                      <img src={safeSrc} alt={g.title || ""} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                      <img src={safeSrc} alt={g.alt || g.title || ""} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                     ) : (
                       <div className="w-full h-full bg-ink-100" />
                     )}

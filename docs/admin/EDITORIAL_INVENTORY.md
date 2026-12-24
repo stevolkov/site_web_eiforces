@@ -9,7 +9,7 @@ Audit du 23/12/2026 (dépôt `eiforces-redesign`). Légende : ✅ éditable via 
 | Titre / description SEO, nom du site | `index.html`, `store.ts` (`site_name`, `site_slogan`, `site_description`) | ⚠️ clés non lues par le public | Relier au document + éditeur |
 | Navigation principale | `site.ts` (`NAV`), `Header.tsx` | ❌ | Éditable (libellés/groupes) via store `navigation` |
 | Coordonnées, réseaux | `SITE.contact`, `SITE.social`, `Header`, `Footer`, pages légales | ❌ (ignorent `texts.contact_*`) | Relier partout à `texts` |
-| Pied de page (description, blocs de liens, accréditations, mentions) | `Footer.tsx` | ❌ | Relier aux textes éditables |
+| Pied de page (description, titres des blocs, blocs de liens, accréditations, mentions) | `Footer.tsx` | ❌ | Relier aux textes éditables |
 | Bandeau d’accréditations / newsletter | `Footer.tsx` | ❌ | Textes éditables |
 
 ## Accueil

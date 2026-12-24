@@ -63,7 +63,7 @@ begin
     'asset', to_jsonb(v_asset),
     'version', to_jsonb(v_version)
   );
-end if;
+end;
 $$;
 
 create or replace function public.replace_media_asset_version(
@@ -275,7 +275,7 @@ begin
       update public.media_assets
       set status = 'active', archived_at = null, updated_by = auth.uid()
       where id = p_asset_id;
-    end;
+    end if;
 
     insert into public.media_usages (
       slot_id, page_key, slot_label, asset_id, version_id, url,

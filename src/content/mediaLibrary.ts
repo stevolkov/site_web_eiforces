@@ -348,6 +348,29 @@ export function isFallbackMediaMode(): boolean {
 }
 
 let mediaTablesAvailable = true;
+let mediaTransactionsAvailable = true;
+
+function isMissingFunctionError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: string; message?: string };
+  const code = candidate.code ?? "";
+  const message = (candidate.message ?? "").toLowerCase();
+  return (
+    code === "PGRST202" ||
+    code === "42883" ||
+    /could not find the function|function .* does not exist|schema cache/.test(message)
+  );
+}
+
+async function cleanupFailedMediaAsset(assetId: string): Promise<string | null> {
+  if (!supabase) return "Le stockage des médias n'est pas configuré.";
+  try {
+    const { error } = await supabase.rpc("delete_media_asset", { p_asset_id: assetId });
+    return error ? error.message : null;
+  } catch (error) {
+    return error instanceof Error ? error.message : "Erreur inconnue pendant le nettoyage.";
+  }
+}
 
 /* ─── Chargement ──────────────────────────────────────────────────────────── */
 
@@ -481,32 +504,100 @@ export async function createMediaAsset(
     const title = (options.title || file.name.replace(/\.[^.]+$/, "")).trim().slice(0, 255) || "Sans titre";
     const category = (options.category || (kind === "photo" ? "editorial" : kind)).trim().slice(0, 80) || "editorial";
 
-    const { data: record, error: recordError } = await supabase.rpc("create_media_asset_record", {
-      p_title: title,
-      p_original_name: file.name.slice(0, 255),
-      p_kind: kind,
-      p_category: category,
-      p_alt_text: options.altText?.slice(0, 500) || null,
-      p_caption: options.caption?.slice(0, 1000) || null,
-      p_checksum: checksum,
-      p_storage_path: storagePath,
-      p_public_url: publicUrl,
-      p_mime_type: file.type || null,
-      p_size_bytes: file.size,
-      p_width: width,
-      p_height: height,
-    });
-    if (recordError) {
-      await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
-      throw recordError;
+    let asset: MediaAsset;
+    let version: MediaVersion;
+    if (mediaTransactionsAvailable) {
+      const { data: record, error: recordError } = await supabase.rpc("create_media_asset_record", {
+        p_title: title,
+        p_original_name: file.name.slice(0, 255),
+        p_kind: kind,
+        p_category: category,
+        p_alt_text: options.altText?.slice(0, 500) || null,
+        p_caption: options.caption?.slice(0, 1000) || null,
+        p_checksum: checksum,
+        p_storage_path: storagePath,
+        p_public_url: publicUrl,
+        p_mime_type: file.type || null,
+        p_size_bytes: file.size,
+        p_width: width,
+        p_height: height,
+      });
+      if (recordError && isMissingFunctionError(recordError)) {
+        mediaTransactionsAvailable = false;
+      } else if (recordError) {
+        await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
+        throw recordError;
+      } else {
+        const created = record as { asset: MediaAsset; version: MediaVersion } | null;
+        if (!created?.asset || !created.version) {
+          await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
+          throw new Error("Le serveur n'a pas confirmé la création du média.");
+        }
+        asset = created.asset;
+        version = created.version;
+      }
     }
-    const created = record as { asset: MediaAsset; version: MediaVersion } | null;
-    if (!created?.asset || !created.version) {
-      await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
-      throw new Error("Le serveur n'a pas confirmé la création du média.");
+
+    if (!asset! || !version!) {
+      const { data: assetRow, error: assetError } = await supabase
+        .from("media_assets")
+        .insert({
+          title,
+          original_name: file.name.slice(0, 255),
+          kind,
+          category,
+          alt_text: options.altText?.slice(0, 500) || null,
+          caption: options.caption?.slice(0, 1000) || null,
+          checksum,
+          status: "active",
+        })
+        .select("*")
+        .single();
+      if (assetError) {
+        await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
+        throw assetError;
+      }
+      asset = assetRow as MediaAsset;
+      const { data: versionRow, error: versionError } = await supabase
+        .from("media_versions")
+        .insert({
+          asset_id: asset.id,
+          version_number: 1,
+          storage_path: storagePath,
+          public_url: publicUrl,
+          mime_type: file.type || null,
+          size_bytes: file.size,
+          width,
+          height,
+          checksum,
+          change_note: "Import initial",
+        })
+        .select("*")
+        .single();
+      if (versionError) {
+        await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
+        const cleanupError = await cleanupFailedMediaAsset(asset.id);
+        throw new Error(
+          cleanupError
+            ? `${versionError.message} Nettoyage compensatoire échoué : ${cleanupError}`
+            : versionError.message,
+        );
+      }
+      version = versionRow as MediaVersion;
+      const { error: linkError } = await supabase
+        .from("media_assets")
+        .update({ current_version_id: version.id })
+        .eq("id", asset.id);
+      if (linkError) {
+        await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
+        const cleanupError = await cleanupFailedMediaAsset(asset.id);
+        throw new Error(
+          cleanupError
+            ? `${linkError.message} Nettoyage compensatoire échoué : ${cleanupError}`
+            : linkError.message,
+        );
+      }
     }
-    const asset = created.asset;
-    const version = created.version;
 
     await refreshLibrary();
     const hydrated = getMediaLibraryState().assets.find((item) => item.id === asset.id) ?? {
@@ -591,28 +682,68 @@ export async function replaceMediaAssetFile(
   const { storagePath, publicUrl } = await uploadToStorage(file);
   const kind: MediaKind =
     asset.kind === "presse" && validation.kind === "photo" ? "presse" : validation.kind;
-  const { data: record, error: recordError } = await supabase.rpc("replace_media_asset_version", {
-    p_asset_id: asset.id,
-    p_original_name: file.name.slice(0, 255),
-    p_title: (options.title || asset.title).slice(0, 255),
-    p_kind: kind,
-    p_storage_path: storagePath,
-    p_public_url: publicUrl,
-    p_mime_type: file.type || null,
-    p_size_bytes: file.size,
-    p_width: width,
-    p_height: height,
-    p_checksum: checksum,
-    p_change_note: (options.changeNote || "Remplacement du fichier").slice(0, 500),
-  });
-  if (recordError) {
-    await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
-    throw recordError;
+  if (mediaTransactionsAvailable) {
+    const { data: record, error: recordError } = await supabase.rpc("replace_media_asset_version", {
+      p_asset_id: asset.id,
+      p_original_name: file.name.slice(0, 255),
+      p_title: (options.title || asset.title).slice(0, 255),
+      p_kind: kind,
+      p_storage_path: storagePath,
+      p_public_url: publicUrl,
+      p_mime_type: file.type || null,
+      p_size_bytes: file.size,
+      p_width: width,
+      p_height: height,
+      p_checksum: checksum,
+      p_change_note: (options.changeNote || "Remplacement du fichier").slice(0, 500),
+    });
+    if (recordError && isMissingFunctionError(recordError)) {
+      mediaTransactionsAvailable = false;
+    } else if (recordError) {
+      await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
+      throw recordError;
+    } else {
+      const recorded = record as { asset: MediaAsset; version: MediaVersion } | null;
+      if (!recorded?.asset || !recorded.version) {
+        await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
+        throw new Error("Le serveur n'a pas confirmé le remplacement du média.");
+      }
+    }
   }
-  const recorded = record as { asset: MediaAsset; version: MediaVersion } | null;
-  if (!recorded?.asset || !recorded.version) {
-    await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
-    throw new Error("Le serveur n'a pas confirmé le remplacement du média.");
+  if (!mediaTransactionsAvailable) {
+    const nextNumber = Math.max(0, ...(asset.versions ?? []).map((version) => version.version_number)) + 1;
+    const { data: versionRow, error: versionError } = await supabase
+      .from("media_versions")
+      .insert({
+        asset_id: asset.id,
+        version_number: nextNumber,
+        storage_path: storagePath,
+        public_url: publicUrl,
+        mime_type: file.type || null,
+        size_bytes: file.size,
+        width,
+        height,
+        checksum,
+        change_note: (options.changeNote || "Remplacement du fichier").slice(0, 500),
+      })
+      .select("*")
+      .single();
+    if (versionError) {
+      await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
+      throw versionError;
+    }
+    const version = versionRow as MediaVersion;
+    const { error: assetError } = await supabase
+      .from("media_assets")
+      .update({
+        current_version_id: version.id,
+        checksum,
+        kind,
+        title: (options.title || asset.title).slice(0, 255),
+        original_name: file.name.slice(0, 255),
+      })
+      .eq("id", asset.id);
+    if (assetError) throw assetError;
   }
   await refreshLibrary();
   const updated = getMediaLibraryState().assets.find((item) => item.id === asset.id);
@@ -661,11 +792,48 @@ export async function restoreMediaAssetVersion(assetId: string, versionId: strin
   if (!asset || !version) throw new Error("Cette version est introuvable.");
   if (asset.current_version_id === versionId) return;
 
-  const { error } = await supabase.rpc("restore_media_asset_version", {
-    p_asset_id: assetId,
-    p_version_id: versionId,
-  });
-  if (error) throw new Error(friendlyError(error, "Le rétablissement de la version a échoué."));
+  if (mediaTransactionsAvailable) {
+    const { error } = await supabase.rpc("restore_media_asset_version", {
+      p_asset_id: assetId,
+      p_version_id: versionId,
+    });
+    if (error && isMissingFunctionError(error)) {
+      mediaTransactionsAvailable = false;
+    } else if (error) {
+      throw new Error(friendlyError(error, "Le rétablissement de la version a échoué."));
+    }
+  }
+  if (!mediaTransactionsAvailable) {
+    const { error } = await supabase
+      .from("media_assets")
+      .update({
+        current_version_id: versionId,
+        checksum: version.checksum ?? asset.checksum,
+      })
+      .eq("id", assetId);
+    if (error) throw new Error(friendlyError(error, "Le rétablissement de la version a échoué."));
+    const usages = library.usages.filter((usage) => usage.asset_id === assetId);
+    for (const usage of usages) {
+      const { error: usageError } = await supabase
+        .from("media_usages")
+        .update({ version_id: version.id, url: version.public_url, assigned_at: new Date().toISOString() })
+        .eq("slot_id", usage.slot_id);
+      if (usageError) throw usageError;
+      const { error: historyError } = await supabase.from("media_history").insert({
+        slot_id: usage.slot_id,
+        page_key: usage.page_key,
+        slot_label: usage.slot_label,
+        action: "restore",
+        asset_id: assetId,
+        version_id: version.id,
+        previous_asset_id: assetId,
+        previous_version_id: usage.version_id,
+        url: version.public_url,
+        previous_url: usage.url,
+      });
+      if (historyError) throw historyError;
+    }
+  }
   await refreshLibrary();
 }
 
@@ -719,20 +887,79 @@ export async function assignMediaSlot(input: AssignSlotInput): Promise<AssignSlo
   const action: SlotAction = input.action ?? (asset ? (existing ? "replace" : "assign") : "remove");
   const previousUrl = existing?.url ?? input.previousUrlFallback ?? null;
 
-  const { data: transactionResult, error: transactionError } = await supabase.rpc("assign_media_slot", {
-    p_slot_id: input.slotId,
-    p_page_key: input.pageKey ?? null,
-    p_slot_label: input.slotLabel ?? null,
-    p_asset_id: asset?.id ?? null,
-    p_version_id: version?.id ?? null,
-    p_action: action === "assign" && existing ? "replace" : action,
-    p_previous_url_fallback: previousUrl,
-    p_restored_from_id: input.restoredFromId ?? null,
-  });
-  if (transactionError) {
-    throw new Error(friendlyError(transactionError, "L'enregistrement de l'emplacement a échoué."));
+  let resultData: { url?: string; asset_id?: string | null; version_id?: string | null } | null = null;
+  if (mediaTransactionsAvailable) {
+    const { data: transactionResult, error: transactionError } = await supabase.rpc("assign_media_slot", {
+      p_slot_id: input.slotId,
+      p_page_key: input.pageKey ?? null,
+      p_slot_label: input.slotLabel ?? null,
+      p_asset_id: asset?.id ?? null,
+      p_version_id: version?.id ?? null,
+      p_action: action === "assign" && existing ? "replace" : action,
+      p_previous_url_fallback: previousUrl,
+      p_restored_from_id: input.restoredFromId ?? null,
+    });
+    if (transactionError && isMissingFunctionError(transactionError)) {
+      mediaTransactionsAvailable = false;
+    } else if (transactionError) {
+      throw new Error(friendlyError(transactionError, "L'enregistrement de l'emplacement a échoué."));
+    } else {
+      resultData = transactionResult as typeof resultData;
+    }
   }
-  const resultData = transactionResult as { url?: string; asset_id?: string | null; version_id?: string | null } | null;
+  if (!mediaTransactionsAvailable) {
+    if (asset && version) {
+      const { error: usageError } = await supabase.from("media_usages").upsert(
+        {
+          slot_id: input.slotId,
+          page_key: input.pageKey ?? null,
+          slot_label: input.slotLabel ?? null,
+          asset_id: asset.id,
+          version_id: version.id,
+          url,
+          assigned_at: new Date().toISOString(),
+        },
+        { onConflict: "slot_id" },
+      );
+      if (usageError) throw new Error(friendlyError(usageError, "L'enregistrement de l'emplacement a échoué."));
+    } else {
+      const { error: deleteError } = await supabase.from("media_usages").delete().eq("slot_id", input.slotId);
+      if (deleteError) throw new Error(friendlyError(deleteError, "Le retrait de l'emplacement a échoué."));
+    }
+    const { error: historyError } = await supabase.from("media_history").insert({
+      slot_id: input.slotId,
+      page_key: input.pageKey ?? null,
+      slot_label: input.slotLabel ?? null,
+      action: action === "assign" && existing ? "replace" : action,
+      asset_id: asset?.id ?? null,
+      version_id: version?.id ?? null,
+      previous_asset_id: existing?.asset_id ?? null,
+      previous_version_id: existing?.version_id ?? null,
+      url: url || null,
+      previous_url: previousUrl,
+      restored_from_id: input.restoredFromId ?? null,
+    });
+    if (historyError) throw historyError;
+    if (asset && asset.status !== "active") {
+      const { error: reactivateError } = await supabase
+        .from("media_assets")
+        .update({ status: "active", archived_at: null })
+        .eq("id", asset.id);
+      if (reactivateError) throw new Error(friendlyError(reactivateError, "La réactivation du média a échoué."));
+    }
+    if (existing?.asset_id && existing.asset_id !== asset?.id) {
+      const remaining = library.usages.filter(
+        (usage) => usage.asset_id === existing.asset_id && usage.slot_id !== input.slotId,
+      );
+      if (remaining.length === 0) {
+        await supabase
+          .from("media_assets")
+          .update({ status: "archived", archived_at: new Date().toISOString() })
+          .eq("id", existing.asset_id);
+      }
+    }
+    resultData = { url, asset_id: asset?.id ?? null, version_id: version?.id ?? null };
+  }
   if (!resultData) throw new Error("Le serveur n'a pas confirmé l'affectation du média.");
 
   await refreshLibrary();
