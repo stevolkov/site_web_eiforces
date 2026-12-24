@@ -37,7 +37,7 @@ export default function HomePage() {
             {/* Left intro text & action */}
             <div className="lg:col-span-4 lg:sticky lg:top-28">
               <span className="text-xs font-mono text-blue-600 uppercase tracking-widest font-bold">
-                ENSEIGNEMENT SUPÉRIEUR
+                {texts.home_formations_eyebrow || "ENSEIGNEMENT SUPÉRIEUR"}
               </span>
               <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-black mt-2 tracking-tight">
                 {texts.missions_section_title}
@@ -48,7 +48,7 @@ export default function HomePage() {
               
               <div className="mt-8 pt-6 border-t border-blue-100">
                 <Link to="/formations" className="btn rounded-md bg-blue-600 hover:bg-blue-700 text-white px-6 py-3.5 text-sm font-semibold inline-flex items-center gap-2">
-                  Consulter le catalogue complet <ArrowRight className="w-4 h-4" />
+                  {texts.home_formations_cta || "Consulter le catalogue complet"} <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>
@@ -85,7 +85,7 @@ export default function HomePage() {
                     </p>
                     <div className="mt-4">
                       <Link to="/formations" className="inline-flex items-center text-xs font-bold text-blue-600 uppercase tracking-wider hover:underline">
-                        Détails du cursus & Prérequis →
+                        {texts.home_formations_item_cta || "Détails du cursus & Prérequis →"}
                       </Link>
                     </div>
                   </div>
@@ -106,27 +106,27 @@ export default function HomePage() {
           <div className="grid lg:grid-cols-12 gap-12 items-start">
             {/* Left: CRD intro */}
             <div className="lg:col-span-5">
-              <div className="text-xs font-mono text-blue-600 uppercase tracking-widest font-bold mb-3">
-                CENTRE DE RECHERCHE & DOCUMENTATION
+              <div className="text-center lg:text-left text-xs font-mono text-blue-600 uppercase tracking-widest font-bold mb-3">
+                {texts.home_crd_eyebrow || "CENTRE DE RECHERCHE & DOCUMENTATION"}
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
+              <h2 className="text-center lg:text-left font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
                 {texts.crd_section_title}
               </h2>
               <p className="text-black/70 mt-5 leading-relaxed">
                 {texts.crd_section_desc || texts.crd_desc}
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
                 <Link
                   to="/recherche"
                   className="btn rounded-md border border-blue-200 bg-white text-blue-600 hover:bg-blue-50 px-6 py-3 text-sm font-semibold inline-flex items-center gap-2"
                 >
-                  <Microscope className="w-4 h-4" /> Accéder au portail CRD
+                  <Microscope className="w-4 h-4" /> {texts.home_crd_cta || "Accéder au portail CRD"}
                 </Link>
                 <Link
                   to="/publications"
                   className="btn rounded-md bg-blue-600 text-white hover:bg-blue-700 px-6 py-3 text-sm"
                 >
-                  Toutes les publications →
+                  {texts.home_crd_publications_cta || "Toutes les publications →"}
                 </Link>
               </div>
             </div>
@@ -174,14 +174,14 @@ export default function HomePage() {
           <div className="grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8">
               <div className="text-xs font-mono uppercase tracking-widest text-blue-100 font-bold mb-2">
-                INTÉGRER L'EIFORCES
+                {texts.home_cta_eyebrow || "INTÉGRER L'EIFORCES"}
               </div>
               <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight">
-                Rejoignez la prochaine promotion.{" "}
-                <span className="text-blue-100">Les concours sont ouverts.</span>
+                {texts.home_cta_title || "Rejoignez la prochaine promotion."}{" "}
+                <span className="text-blue-100">{texts.home_cta_title_accent || "Les concours sont ouverts."}</span>
               </h2>
               <p className="text-blue-50 mt-3 text-base leading-relaxed max-w-2xl">
-                Consultez les annonces en cours, préparez votre dossier de candidature et rejoignez les futures promotions du campus d'Awaé.
+                {texts.home_cta_text || "Consultez les annonces en cours, préparez votre dossier de candidature et rejoignez les futures promotions du campus d'Awaé."}
               </p>
             </div>
             <div className="lg:col-span-4 flex flex-col sm:flex-row sm:flex-wrap gap-3 lg:justify-end">
@@ -189,13 +189,13 @@ export default function HomePage() {
                 to="/concours"
                 className="btn rounded-md bg-white hover:bg-blue-50 text-blue-600 px-7 py-3.5 text-sm font-bold inline-flex items-center gap-2 shadow-sm"
               >
-                <FileText className="w-4 h-4" /> Voir les concours ouverts
+                <FileText className="w-4 h-4" /> {texts.home_cta_primary || "Voir les concours ouverts"}
               </Link>
               <Link
                 to="/contact"
                 className="btn rounded-md border border-blue-300 hover:border-white text-white hover:bg-blue-500 px-6 py-3.5 text-sm"
               >
-                Nous contacter
+                {texts.home_cta_secondary || "Nous contacter"}
               </Link>
             </div>
           </div>

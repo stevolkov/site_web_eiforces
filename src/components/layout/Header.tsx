@@ -3,8 +3,12 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ChevronDown, Search, MapPin, Phone, Mail } from "lucide-react";
 import { SITE, NAV } from "../../content/site";
+import { useNavigationStore, useTextsStore } from "../../content/store";
 
 export default function Header() {
+  const { texts } = useTextsStore();
+  const { navigation } = useNavigationStore();
+  const navItems = (navigation as typeof NAV) || [];
   const [open, setOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [search, setSearch] = useState(false);
@@ -41,15 +45,15 @@ export default function Header() {
           <div className="flex items-center gap-5">
             <span className="inline-flex items-center gap-1.5 text-white/60">
               <MapPin className="w-3 h-3 text-primary-500" />
-              Siège : Yaoundé · Campus d'Awaé, Cameroun
+              {texts.header_address_line || "Siège : Yaoundé · Campus d'Awaé, Cameroun"}
             </span>
           </div>
           <div className="flex items-center gap-5">
-            <a href={`tel:${SITE.contact.phone}`} className="hover:text-white transition inline-flex items-center gap-1.5">
-              <Phone className="w-3 h-3 text-primary-500" /> {SITE.contact.phone}
+            <a href={`tel:${texts.contact_phone || SITE.contact.phone}`} className="hover:text-white transition inline-flex items-center gap-1.5">
+              <Phone className="w-3 h-3 text-primary-500" /> {texts.contact_phone || SITE.contact.phone}
             </a>
-            <a href={`mailto:${SITE.contact.email}`} className="hover:text-white transition inline-flex items-center gap-1.5">
-              <Mail className="w-3 h-3 text-primary-500" /> {SITE.contact.email}
+            <a href={`mailto:${texts.contact_email || SITE.contact.email}`} className="hover:text-white transition inline-flex items-center gap-1.5">
+              <Mail className="w-3 h-3 text-primary-500" /> {texts.contact_email || SITE.contact.email}
             </a>
             <div className="flex items-center gap-2 border-l border-white/10 pl-5">
               {/* Cameroon flag stripes */}
@@ -59,9 +63,7 @@ export default function Header() {
                 <span className="w-2.5 h-3.5 bg-cameroon-yellow block" />
               </div>
               <span className="text-white/40">|</span>
-              <button className="text-white font-semibold hover:text-primary-400 transition">FR</button>
-              <span className="text-white/30">|</span>
-              <button className="text-white/40 hover:text-white transition">EN</button>
+              <span className="text-white font-semibold">FR</span>
             </div>
           </div>
         </div>
@@ -81,18 +83,18 @@ export default function Header() {
             </div>
             <div className="hidden sm:block border-l border-ink-200 pl-3">
               <div className="font-display font-bold text-ink-900 tracking-tight leading-none text-[15px]">
-                EIFORCES
+                {texts.site_name || "EIFORCES"}
               </div>
               <div className="text-[9.5px] font-mono text-ink-500 uppercase tracking-tight leading-tight mt-0.5">
-                <span className="hidden xl:inline-block">École Internationale des Forces de Sécurité</span>
-                <span className="xl:hidden block">École Internationale<br />des Forces de Sécurité</span>
+                <span className="hidden xl:inline-block">{texts.site_full_name || "École Internationale des Forces de Sécurité"}</span>
+                <span className="xl:hidden block">{texts.site_full_name || "École Internationale des Forces de Sécurité"}</span>
               </div>
             </div>
           </Link>
 
           {/* Desktop nav — minimal, clean, underline style */}
           <nav className="hidden lg:flex items-center gap-0 sm:gap-0.5 flex-1 justify-center min-w-0">
-            {NAV.map((item) => (
+            {navItems.map((item) => (
               <div
                 key={item.label}
                 className="relative shrink-0"
@@ -162,7 +164,7 @@ export default function Header() {
               to="/contact"
               className="hidden sm:inline-flex items-center gap-2 bg-primary-800 hover:bg-primary-900 text-white text-[12.5px] sm:text-[13px] font-semibold px-3.5 sm:px-4 py-2 sm:py-2.5 transition tracking-tight whitespace-nowrap"
             >
-              Nous contacter
+              {texts.header_contact_cta || "Nous contacter"}
             </Link>
 
             <button
@@ -189,7 +191,7 @@ export default function Header() {
                 <Search className="w-4 h-4 text-ink-400 shrink-0" />
                 <input
                   autoFocus
-                  placeholder="Rechercher une formation, une publication, un communiqué…"
+                  placeholder={texts.header_search_placeholder || "Rechercher une formation, une publication, un communiqué…"}
                   className="flex-1 bg-transparent text-sm text-ink-800 placeholder:text-ink-400 focus:outline-none"
                 />
                 <button
@@ -213,7 +215,7 @@ export default function Header() {
               className="lg:hidden overflow-hidden border-t border-ink-100 bg-white"
             >
               <div className="container-12 py-4 divide-y divide-ink-100">
-                {NAV.map((item) => (
+                {navItems.map((item) => (
                   <div key={item.label} className="py-1">
                     <div className="flex items-center justify-between pr-2">
                       <NavLink
@@ -266,7 +268,7 @@ export default function Header() {
                     onClick={() => setOpen(false)}
                     className="block text-center bg-primary-800 text-white text-sm font-semibold px-5 py-2.5 hover:bg-primary-900 transition"
                   >
-                    Nous contacter
+                    {texts.header_contact_cta || "Nous contacter"}
                   </Link>
                 </div>
               </div>

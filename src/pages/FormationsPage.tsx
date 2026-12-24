@@ -4,7 +4,13 @@ import { GraduationCap, Target, BookOpen, Clock, Download, ArrowRight, CheckCirc
 import { motion, AnimatePresence } from "framer-motion";
 import PageTitle from "../components/layout/PageTitle";
 import { FORMATIONS } from "../content/site";
-import { useFormationsStore, useDocumentsStore } from "../content/store";
+import {
+  useFormationsFondamentalStore,
+  useFormationsThematiqueStore,
+  useFormationsStore,
+  useDocumentsStore,
+  useTextsStore,
+} from "../content/store";
 import { sanitizeExternalUrl } from "../security/url";
 
 type Tab = "superieur" | "fondamental" | "thematique";
@@ -20,6 +26,18 @@ export default function FormationsPage() {
   const [tab, setTab] = useState<Tab>(() => hashToTab(location.hash));
   const { formations } = useFormationsStore();
   const { documents } = useDocumentsStore();
+  const { texts } = useTextsStore();
+  const { fondamental } = useFormationsFondamentalStore();
+  const { thematique } = useFormationsThematiqueStore();
+  const ordrePublic = Array.isArray(fondamental?.ordrePublic) && fondamental.ordrePublic.length > 0
+    ? fondamental.ordrePublic
+    : FORMATIONS.fondamental.ordrePublic;
+  const judiciaire = Array.isArray(fondamental?.judiciaire) && fondamental.judiciaire.length > 0
+    ? fondamental.judiciaire
+    : FORMATIONS.fondamental.judiciaire;
+  const thematiqueList = Array.isArray(thematique) && thematique.length > 0
+    ? thematique
+    : FORMATIONS.thematique;
   const formationDocs = documents.filter((doc: any) => doc.category === "formation");
 
   // Synchronise l'onglet actif avec le hash de l'URL et scrolle vers la section.
@@ -40,8 +58,11 @@ export default function FormationsPage() {
     <>
       <PageTitle
         eyebrow="Catalogue Officiel & Cursus"
-        title="Formations & Enseignement Supérieur"
-        subtitle="Du commandement d'unité tactique à la conduite stratégique des crises, préparez votre haut commandement au sein des forces de sécurité."
+        title={texts.formations_page_title || "Formations & Enseignement Supérieur"}
+        subtitle={
+          texts.formations_page_subtitle ||
+          "Du commandement d'unité tactique à la conduite stratégique des crises, préparez votre haut commandement au sein des forces de sécurité."
+        }
       />
 
       <section className="py-16 lg:py-24 bg-white">
@@ -49,19 +70,22 @@ export default function FormationsPage() {
           {/* Editorial Tab Bar */}
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-3 sm:gap-6 pb-6 mb-8 sm:mb-12 border-b border-ink-200 scroll-mt-28" id="tabs-anchor">
             <TabButton active={tab === "superieur"} onClick={() => setTab("superieur")} icon={GraduationCap}>
-              Enseignement Supérieur (3 Diplômes)
+              {texts.formations_superieur_title || "Enseignement Supérieur"} ({formations.length})
             </TabButton>
             <TabButton active={tab === "fondamental"} onClick={() => setTab("fondamental")} icon={Target}>
-              Enseignement Fondamental (Pôles)
+              {texts.formations_fondamental_title || "Enseignement Fondamental"}
             </TabButton>
             <TabButton active={tab === "thematique"} onClick={() => setTab("thematique")} icon={BookOpen}>
-              Enseignement Thématique
+              {texts.formations_thematique_title || "Enseignement Thématique"}
             </TabButton>
           </div>
 
           <AnimatePresence mode="wait">
             {tab === "superieur" && (
               <motion.div key="sup" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }}>
+                <p className="text-sm text-ink-600 mb-8 max-w-3xl leading-relaxed">
+                  {texts.formations_superieur_intro || "Trois diplômes structurants pour les cadres supérieurs des forces de sécurité."}
+                </p>
                 <div className="divide-y divide-ink-200 border-t border-b border-ink-200">
                   {formations.map((f) => (
                     <div key={f.code} className="py-12 grid lg:grid-cols-12 gap-8 items-start group" id={f.code.toLowerCase()}>
@@ -124,18 +148,21 @@ export default function FormationsPage() {
 
             {tab === "fondamental" && (
               <motion.div key="fond" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} id="fondamental">
+                <p className="text-sm text-ink-600 mb-8 max-w-3xl leading-relaxed">
+                  {texts.formations_fondamental_intro || "Formations spécialisées en ordre public et police judiciaire."}
+                </p>
                 <div className="grid lg:grid-cols-2 gap-12">
                   <PoleSection
                     title="Pôle Ordre Public"
                     subtitle="Maintien de l'ordre, protection des institutions & gestion des crises"
                     desc="Formation des formateurs, pré-déploiement, commandement opérationnel, neutralisation des explosifs et protection des hautes personnalités."
-                    items={FORMATIONS.fondamental.ordrePublic}
+                    items={ordrePublic}
                   />
                   <PoleSection
                     title="Pôle Police Judiciaire"
                     subtitle="Investigations spécialisées, criminalistique & police scientifique"
                     desc="Investigation approfondie, police technique et scientifique, prévôté — pour renforcer l'efficacité de la chaîne pénale."
-                    items={FORMATIONS.fondamental.judiciaire}
+                    items={judiciaire}
                   />
                 </div>
               </motion.div>
@@ -143,8 +170,11 @@ export default function FormationsPage() {
 
             {tab === "thematique" && (
               <motion.div key="the" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} id="thematique">
+                <p className="text-sm text-ink-600 mb-8 max-w-3xl leading-relaxed">
+                  {texts.formations_thematique_intro || "Séminaires et modules thématiques répondant aux enjeux sécuritaires contemporains."}
+                </p>
                 <div className="divide-y divide-ink-200 border-t border-b border-ink-200">
-                  {FORMATIONS.thematique.map((t, i) => (
+                  {thematiqueList.map((t: string, i: number) => (
                     <div key={t} className="py-5 flex items-center justify-between gap-6 group hover:bg-ink-50 px-4 transition-colors">
                       <div className="flex items-center gap-4">
                         <span className="font-mono text-base font-bold text-ink-400">0{i + 1}</span>
@@ -169,10 +199,15 @@ export default function FormationsPage() {
                 DOCUMENTATION COMPLÉMENTAIRE
               </span>
               <h3 className="font-display text-2xl font-bold text-ink-900 mt-1">
-                Fiches pédagogiques & Mémentos à télécharger
+                {texts.formations_documents_title || "Fiches pédagogiques & Mémentos à télécharger"}
               </h3>
             </div>
 
+            {formationDocs.length === 0 ? (
+              <p className="text-sm text-ink-500">
+                {texts.formations_documents_empty || "Les fiches de stage seront publiées prochainement."}
+              </p>
+            ) : (
             <div className="grid md:grid-cols-2 gap-6">
               {formationDocs.map((doc: any) => (
                 <DownloadRow
@@ -184,6 +219,7 @@ export default function FormationsPage() {
                 />
               ))}
             </div>
+            )}
           </div>
         </div>
       </section>

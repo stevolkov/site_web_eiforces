@@ -3,6 +3,7 @@ import { Outlet, Navigate, Link, useLocation, useNavigate } from "react-router-d
 import {
   ExternalLink,
   FileText,
+  History,
   Image as ImageIcon,
   Inbox,
   LayoutDashboard,
@@ -19,8 +20,42 @@ import {
   signOutAdmin,
   type AdminProfile,
 } from "../../security/auth";
-import { clearSaveError, loadAllContent, useContentStatus } from "../../content/store";
-import { AdminChromeContext, Alert, Button, ConfirmDialog, Spinner } from "./ui";
+import {
+  clearSaveError,
+  loadAllContent,
+  loadContentRevisions,
+  useContentStatus,
+  type ContentRevision,
+} from "../../content/store";
+import { Alert, Button, ConfirmDialog, Modal, Spinner } from "./ui";
+import { AdminChromeContext, formatDateTime } from "./editor";
+
+const CONTENT_LABELS: Record<string, string> = {
+  news: "Actualités",
+  publications: "Publications",
+  formations: "Formations",
+  concours: "Concours",
+  stats: "Chiffres clés",
+  vigie: "Bulletin VIGIE",
+  notes: "Notes d'éclairage",
+  missions: "Missions",
+  cooperation: "Coopération",
+  infra: "Infrastructures",
+  texts: "Textes du site",
+  partners: "Partenaires",
+  media: "Médias",
+  documents: "Documents",
+  navigation: "Navigation",
+  timeline: "Chronologie",
+  formations_fondamental: "Enseignement fondamental",
+  formations_thematique: "Enseignement thématique",
+  home_gallery: "Galerie d'accueil",
+  home_videos: "Vidéos d'accueil",
+  quick_links: "Liens rapides",
+  home_pillars: "Piliers d'action",
+  org_board: "Conseil d'administration",
+  org_units: "Organigramme",
+};
 
 const PAGE_META: Record<string, { title: string; description: string }> = {
   "/admin": {
@@ -105,8 +140,8 @@ function SidebarContent({
           <img src="/logo.png" alt="" className="h-full w-full object-contain" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold leading-tight tracking-[-0.01em] text-white">EIFORCES</div>
-          <div className="mt-0.5 text-[11.5px] leading-tight text-ink-400">Administration du site</div>
+          <div className="text-[16px] font-semibold leading-tight tracking-[-0.01em] text-white">EIFORCES</div>
+          <div className="mt-0.5 text-[12px] leading-tight text-ink-400">Administration du site</div>
         </div>
         {onClose && (
           <button
@@ -121,7 +156,7 @@ function SidebarContent({
       </div>
 
       <nav aria-label="Navigation de l'administration" className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
-        <p className="px-3 pb-2 text-[11.5px] font-medium text-ink-500">Gestion</p>
+        <p className="px-3 pb-2 text-[12px] font-medium text-ink-400">Gestion</p>
         <ul className="space-y-0.5">
           {navItems.map((item) => {
             const active =
@@ -157,7 +192,7 @@ function SidebarContent({
       <div className="shrink-0 border-t border-white/[0.07] p-3">
         <div className="flex items-center gap-3 px-2 py-2">
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[11px] font-semibold text-white"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[12px] font-semibold text-white"
             aria-hidden="true"
           >
             {getInitials(profile)}
@@ -166,7 +201,7 @@ function SidebarContent({
             <p className="truncate text-[13px] font-medium text-white">
               {profile.username || profile.email || "Administrateur"}
             </p>
-            <p className="truncate text-[11.5px] text-ink-400">
+            <p className="truncate text-[12px] text-ink-400">
               {profile.role === "admin" ? "Administrateur" : "Éditeur"}
               {profile.username && profile.email ? ` · ${profile.email}` : ""}
             </p>
@@ -205,9 +240,28 @@ export default function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [guardIntent, setGuardIntent] = useState<GuardIntent | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [revisions, setRevisions] = useState<ContentRevision[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const contentStatus = useContentStatus();
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const chromeValue = useMemo(() => ({ setDirty }), []);
+
+  const openHistory = async () => {
+    setHistoryOpen(true);
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const rows = await loadContentRevisions(40);
+      setRevisions(rows);
+    } catch {
+      setHistoryError("Impossible de charger l'historique des modifications. Vérifiez votre connexion puis réessayez.");
+      setRevisions([]);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
 
@@ -386,6 +440,7 @@ export default function AdminLayout() {
             />
             <div
               ref={mobileDrawerRef}
+              id="admin-mobile-nav"
               role="dialog"
               aria-modal="true"
               aria-label="Navigation de l'administration"
@@ -407,8 +462,10 @@ export default function AdminLayout() {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="adm-icon-btn -ml-1.5 md:hidden"
+              className="adm-icon-btn adm-menu-toggle -ml-1.5"
               aria-label="Ouvrir le menu de navigation"
+              aria-expanded={mobileOpen}
+              aria-controls="admin-mobile-nav"
             >
               <Menu />
             </button>
@@ -429,11 +486,19 @@ export default function AdminLayout() {
                   Modifications non enregistrées
                 </span>
               )}
+              <button
+                type="button"
+                className="adm-btn adm-btn-secondary adm-btn-sm"
+                onClick={() => { void openHistory(); }}
+              >
+                <History aria-hidden="true" />
+                <span className="hidden sm:inline">Historique</span>
+              </button>
               <Link
                 to="/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="adm-btn adm-btn-secondary adm-btn-sm hidden sm:inline-flex"
+                className="adm-btn adm-btn-secondary adm-btn-sm adm-header-site-link"
               >
                 <ExternalLink aria-hidden="true" />
                 <span>Voir le site</span>
@@ -452,6 +517,50 @@ export default function AdminLayout() {
             </div>
           </main>
         </div>
+
+        <Modal
+          open={historyOpen}
+          onClose={() => setHistoryOpen(false)}
+          title="Historique des modifications"
+          description="Dernières modifications enregistrées sur le site et leur auteur."
+          size="lg"
+          footer={
+            <Button variant="secondary" onClick={() => setHistoryOpen(false)}>
+              Fermer
+            </Button>
+          }
+        >
+          {historyLoading ? (
+            <div className="flex items-center gap-2 py-6 text-[13px] text-ink-500" role="status">
+              <Spinner className="h-4 w-4 text-[#1739aa]" /> Chargement de l'historique…
+            </div>
+          ) : historyError ? (
+            <Alert variant="error">{historyError}</Alert>
+          ) : revisions.length === 0 ? (
+            <p className="py-6 text-center text-[13px] text-ink-500">
+              Aucune modification enregistrée pour le moment.
+            </p>
+          ) : (
+            <ul className="adm-history-list max-h-[60vh] divide-y divide-[#eef1f5] overflow-y-auto">
+              {revisions.map((revision) => (
+                <li key={revision.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-ink-900">
+                      {CONTENT_LABELS[revision.content_key] || revision.content_key}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-ink-500">
+                      {revision.author_name || revision.author_email || "Auteur non renseigné"}
+                      {revision.author_name && revision.author_email ? ` · ${revision.author_email}` : ""}
+                    </p>
+                  </div>
+                  <time className="shrink-0 text-[12px] text-ink-500" dateTime={revision.created_at}>
+                    {formatDateTime(revision.created_at)}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
 
         <ConfirmDialog
           open={guardIntent !== null}

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
+import { useHomeGalleryStore, useTextsStore } from "../../content/store";
+import { sanitizeMediaUrl } from "../../security/url";
 
-const PHOTOS = [
+const FALLBACK_PHOTOS = [
   { src: "/images/gouvernance/general_tribune_eiforces.jpg", caption: "Allocution officielle du Général de Brigade, Directeur Général de l'EIFORCES" },
   { src: "/images/jpo/cooperation_presidium.jpg", caption: "Présidium et délégation d'officiers internationaux lors de la Journée Portes Ouvertes" },
   { src: "/images/formations/salle_cours_stagiaires.jpg", caption: "Stagiaires et auditeurs internationaux en session d'enseignement supérieur à l'EIFORCES" },
@@ -10,7 +12,14 @@ const PHOTOS = [
 ];
 
 export default function PhotoAndCalendar() {
+  const { gallery } = useHomeGalleryStore();
+  const { texts } = useTextsStore();
+  const stored = (gallery || [])
+    .map((item: any) => ({ src: sanitizeMediaUrl(item.image), caption: item.caption || "" }))
+    .filter((item: { src: string }) => Boolean(item.src));
+  const PHOTOS = stored.length > 0 ? stored : FALLBACK_PHOTOS;
   const [i, setI] = useState(0);
+  const activeIndex = i % PHOTOS.length;
   const next = () => setI((v) => (v + 1) % PHOTOS.length);
   const prev = () => setI((v) => (v - 1 + PHOTOS.length) % PHOTOS.length);
 
@@ -18,9 +27,9 @@ export default function PhotoAndCalendar() {
     <section className="bg-white sec-pad !py-10">
       <div className="container-12 grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-9 relative rounded-md overflow-hidden border border-blue-100 bg-white aspect-[4/3] sm:aspect-[16/9] lg:aspect-[16/7] shadow-sm">
-          <img src={PHOTOS[i].src} alt={PHOTOS[i].caption} className="w-full h-full object-cover" />
+          <img src={PHOTOS[activeIndex].src} alt={PHOTOS[activeIndex].caption} className="w-full h-full object-cover" />
           <div className="absolute inset-x-0 bottom-0 bg-blue-600/90 text-white text-sm px-4 py-2">
-            {PHOTOS[i].caption}
+            {PHOTOS[activeIndex].caption}
           </div>
           <button
             onClick={prev}
@@ -41,10 +50,10 @@ export default function PhotoAndCalendar() {
         <div className="lg:col-span-3">
           <div className="rounded-md border border-blue-100 bg-white overflow-hidden h-full shadow-sm">
             <div className="bg-blue-600 text-white px-4 py-3 font-display font-bold flex items-center gap-2">
-              <CalendarDays className="w-4 h-4" /> Calendrier
+              <CalendarDays className="w-4 h-4" /> {texts.home_photos_calendar_title || "Calendrier"}
             </div>
             <div className="p-4 text-sm text-black/60">
-              Aucun événement programmé actuellement.
+              {texts.home_photos_calendar_empty || "Aucun événement programmé actuellement."}
             </div>
           </div>
         </div>

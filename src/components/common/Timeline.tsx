@@ -1,22 +1,24 @@
 import { motion } from "framer-motion";
-import { TIMELINE } from "../../content/site";
+import { useTextsStore, useTimelineStore } from "../../content/store";
 
 export default function Timeline() {
+  const { timeline } = useTimelineStore();
+  const { texts } = useTextsStore();
   return (
     <section className="sec-pad">
       <div className="container-12">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="pill">Genèse & évolution</span>
-          <h2 className="heading mt-3">D'Awaé 2005 à aujourd'hui</h2>
+          <h2 className="heading mt-3">{texts.genese_timeline_title || "Les grandes étapes"}</h2>
           <p className="sub mt-3 mx-auto">
             Dix-sept années au service de la paix et de la sécurité sur le continent africain.
           </p>
         </div>
 
         <ol className="relative border-l-2 border-ink-100 ml-3 md:ml-6 space-y-8">
-          {TIMELINE.map((t, i) => (
+          {timeline.map((t: any, i: number) => (
             <motion.li
-              key={t.year}
+              key={`${t.year}-${i}`}
               initial={{ opacity: 0, x: -10 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}

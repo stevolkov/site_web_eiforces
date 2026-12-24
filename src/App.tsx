@@ -9,7 +9,7 @@ import AdminContent from "./pages/admin/AdminContent";
 import AdminMedia from "./pages/admin/AdminMedia";
 import AdminMessages from "./pages/admin/AdminMessages";
 import AdminUsers from "./pages/admin/AdminUsers";
-import { loadAllContent } from "./content/store";
+import { loadAllContent, useTextsStore } from "./content/store";
 
 import HomePage from "./pages/HomePage";
 import OrganisationPage from "./pages/OrganisationPage";
@@ -33,9 +33,16 @@ import PolitiqueConfidentialitePage from "./pages/PolitiqueConfidentialitePage";
 import ScrollToTop from "./components/common/ScrollToTop";
 
 export default function App() {
+  const { texts } = useTextsStore();
   useEffect(() => {
     void loadAllContent();
   }, []);
+
+  useEffect(() => {
+    const name = (texts.site_name || "EIFORCES").trim();
+    const fullName = (texts.site_full_name || "").trim();
+    document.title = fullName ? `${name} — ${fullName}` : name;
+  }, [texts.site_name, texts.site_full_name]);
 
   return (
     <BrowserRouter>

@@ -159,6 +159,25 @@
   color: var(--adm-danger);
 }
 
+/* Visibilités responsive propres aux composants admin, prioritaires sur leur
+   display de base (les classes .adm-* sont chargées après les utilitaires). */
+.adm-menu-toggle {
+  display: inline-flex;
+}
+.adm-header-site-link {
+  display: none;
+}
+@media (min-width: 640px) {
+  .adm-header-site-link {
+    display: inline-flex;
+  }
+}
+@media (min-width: 768px) {
+  .adm-menu-toggle {
+    display: none;
+  }
+}
+
 /* ─── Champs ──────────────────────────────────────────────────────────────── */
 
 .adm-field {
@@ -196,6 +215,13 @@
   padding: 0 10px;
 }
 
+.adm-input.adm-input-search {
+  padding-left: 36px;
+}
+.adm-input.adm-input-action {
+  padding-right: 40px;
+}
+
 .adm-textarea {
   padding: 8px 10px;
   min-height: 72px;
@@ -210,10 +236,15 @@
   background-position: right 9px center;
   background-size: 15px 15px;
 }
+.adm-select.adm-select-compact {
+  width: 190px;
+  max-width: 100%;
+}
 
 .adm-input::placeholder,
 .adm-textarea::placeholder {
-  color: #9aa2b4;
+  color: var(--adm-muted);
+  opacity: 1;
 }
 
 .adm-input:hover:not(:disabled),
@@ -227,7 +258,7 @@
 .adm-select:focus {
   outline: none;
   border-color: var(--adm-accent);
-  box-shadow: 0 0 0 3px rgba(23, 57, 170, 0.14);
+  box-shadow: 0 0 0 3px rgba(23, 57, 170, 0.22);
 }
 
 .adm-input:disabled,
@@ -275,9 +306,9 @@
   padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid transparent;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.4;
   white-space: nowrap;
 }
 .adm-badge-neutral {
@@ -382,7 +413,7 @@
 .adm-tab:hover {
   color: var(--adm-ink);
 }
-.adm-tab[aria-selected="true"] {
+.adm-tab[aria-pressed="true"] {
   color: var(--adm-accent);
   border-bottom-color: var(--adm-accent);
   font-weight: 600;
@@ -392,13 +423,32 @@
   border-radius: 999px;
   background: #eceef2;
   color: #525a74;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.45;
 }
-.adm-tab[aria-selected="true"] .adm-tab-count {
+.adm-tab[aria-pressed="true"] .adm-tab-count {
   background: #e3ecff;
   color: var(--adm-accent);
+}
+@media (max-width: 520px) {
+  .adm-tabs {
+    gap: 0;
+  }
+  .adm-tab {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 10px 6px;
+    gap: 4px;
+    font-size: 12.5px;
+  }
+  .adm-tab > svg {
+    display: none;
+  }
+  .adm-tab-count {
+    padding: 1px 5px;
+    font-size: 11.5px;
+  }
 }
 
 /* ─── Chargements et transitions ──────────────────────────────────────────── */
@@ -439,6 +489,162 @@
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* ─── Champs image et document ────────────────────────────────────────────── */
+
+.adm-imagefield {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  background: #fafbfc;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+@media (min-width: 640px) {
+  .adm-imagefield {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+.adm-imagefield-dragging {
+  border-color: var(--adm-accent);
+  background: var(--adm-accent-soft);
+  box-shadow: 0 0 0 3px rgba(23, 57, 170, 0.16);
+}
+.adm-imagefield-preview {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--adm-border);
+  border-radius: 6px;
+  background: #f6f7f9;
+}
+@media (min-width: 640px) {
+  .adm-imagefield-preview {
+    width: 208px;
+  }
+}
+
+.adm-image-details {
+  border: 1px solid var(--adm-border);
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+.adm-image-details > summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--adm-ink-2);
+  line-height: 1.5;
+}
+.adm-image-details > summary:hover {
+  color: var(--adm-ink);
+}
+
+.adm-docfield {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  background: #fafbfc;
+}
+
+/* ─── Sélecteur compact de pages (en-tête éditeur) ────────────────────────── */
+
+.adm-pageswitcher {
+  position: relative;
+  min-width: 0;
+}
+.adm-pageswitcher-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--adm-border-strong);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--adm-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.adm-pageswitcher-trigger:hover {
+  background: #f8f9fb;
+  border-color: #c2c8d4;
+}
+.adm-pageswitcher-trigger svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.adm-pageswitcher-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(340px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(16, 20, 35, 0.16);
+}
+.adm-pageswitcher-search {
+  border-bottom: 1px solid var(--adm-border-soft);
+  padding: 8px;
+}
+.adm-pageswitcher-list {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+}
+.adm-pageswitcher-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--adm-ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.adm-pageswitcher-option svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--adm-muted);
+}
+.adm-pageswitcher-option[data-active="true"],
+.adm-pageswitcher-option[aria-selected="true"] {
+  background: var(--adm-accent-soft);
+  color: var(--adm-accent);
+}
+.adm-pageswitcher-option[aria-selected="true"] svg {
+  color: var(--adm-accent);
+}
+
+.adm-view-active {
+  background: var(--adm-accent-soft);
+  color: var(--adm-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

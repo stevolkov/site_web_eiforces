@@ -1,26 +1,31 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { SITE } from "../../content/site";
-import { usePartnersStore } from "../../content/store";
+import { usePartnersStore, useTextsStore } from "../../content/store";
 
 export default function Partners() {
   const { partners } = usePartnersStore();
+  const { texts } = useTextsStore();
   return (
     <section className="bg-white sec-pad border-y border-blue-100 py-16">
       <div className="container-12">
         <div className="text-center mb-10">
-          <span className="inline-block px-3 py-1 rounded-md bg-blue-50 text-blue-600 text-xs font-bold uppercase tracking-wider">Coopération internationale</span>
-          <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold mt-4 text-black">Un réseau qui s'étend sur 26+ pays</h2>
+          <span className="inline-block px-3 py-1 rounded-md bg-blue-50 text-blue-600 text-xs font-bold uppercase tracking-wider">
+            {texts.home_partners_eyebrow || "Coopération internationale"}
+          </span>
+          <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold mt-4 text-black">
+            {texts.home_partners_title || "Un réseau qui s'étend sur 26+ pays"}
+          </h2>
           <p className="text-black/70 max-w-2xl mx-auto mt-3">
-            L'EIFORCES est reconnue Centre d'Excellence par la CEEAC et l'Union Africaine,
-            et coopère avec les Nations Unies, l'Union Européenne, l'OTAN et de nombreux partenaires bilatéraux.
+            {texts.home_partners_intro ||
+              "L'EIFORCES est reconnue Centre d'Excellence par la CEEAC et l'Union Africaine, et coopère avec les Nations Unies, l'Union Européenne, l'OTAN et de nombreux partenaires bilatéraux."}
           </p>
         </div>
 
         <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-3">
           {partners.map((p: any, i: number) => (
             <motion.div
-              key={p.label}
+              key={`${p.code}-${p.label}`}
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -38,14 +43,15 @@ export default function Partners() {
 
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-6">
           <Link to="/cooperation" className="btn border border-blue-200 text-blue-600 hover:bg-blue-50 px-6 py-2.5 rounded-md text-sm font-semibold">
-            Explorer tous nos partenariats
+            {texts.home_partners_cta || "Explorer tous nos partenariats"}
           </Link>
           <div className="flex items-center gap-3">
-            <span className="text-xs uppercase tracking-wide text-black/50">Nous suivre</span>
-            <Social href={SITE.social.facebook} label="Facebook">FB</Social>
-            <Social href="#" label="Twitter / X">X</Social>
-            <Social href="#" label="YouTube">YT</Social>
-            <Social href="#" label="LinkedIn">IN</Social>
+            <span className="text-xs uppercase tracking-wide text-black/50">
+              {texts.home_partners_follow || "Nous suivre"}
+            </span>
+            <Social href={texts.social_facebook || SITE.social.facebook} label="Facebook">FB</Social>
+            <Social href={texts.social_youtube || "#"} label="YouTube">YT</Social>
+            <Social href={texts.social_linkedin || "#"} label="LinkedIn">IN</Social>
           </div>
         </div>
       </div>

@@ -1,20 +1,24 @@
 import { FileText, Download, FileSearch, ClipboardList, Mail, Camera } from "lucide-react";
 import PageTitle from "../components/layout/PageTitle";
-import { usePublicationsStore, useDocumentsStore } from "../content/store";
+import { usePublicationsStore, useDocumentsStore, useTextsStore } from "../content/store";
 import { sanitizeExternalUrl } from "../security/url";
 import { Link } from "react-router-dom";
 
 export default function PublicationsPage() {
   const { publications } = usePublicationsStore();
   const { documents } = useDocumentsStore();
+  const { texts } = useTextsStore();
   const officialDocuments = documents.filter((doc: any) => doc.category === "officiel");
 
   return (
     <>
       <PageTitle
         eyebrow="Bibliothèque & Production scientifique"
-        title="Publications & Revues de l'EIFORCES"
-        subtitle="VIGIE, RASI, Notes d'éclairage, actes de colloques — toute la production mise à jour par le CRD."
+        title={texts.publications_page_title || "Publications & Revues de l'EIFORCES"}
+        subtitle={
+          texts.publications_page_subtitle ||
+          "VIGIE, RASI, Notes d'éclairage, actes de colloques — toute la production mise à jour par le CRD."
+        }
       />
 
       <section className="sec-pad">
@@ -66,7 +70,7 @@ export default function PublicationsPage() {
             <div className="card p-5 bg-white border border-gray-200 rounded-lg">
               <h3 className="font-display font-bold text-ink-900 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-primary-700" />
-                Documents officiels & Réglementations
+                {texts.publications_officiels_title || "Documents officiels & Réglementations"}
               </h3>
               <ul className="text-sm mt-3 space-y-2">
                 {officialDocuments.map((doc: any) => {
@@ -96,10 +100,12 @@ export default function PublicationsPage() {
 
             <div className="card p-5 bg-primary-50 border border-primary-100 rounded-lg">
               <h3 className="font-display font-bold text-ink-900 flex items-center gap-2">
-                <Mail className="w-5 h-5 text-primary-700" /> S'abonner aux bulletins du CRD
+                <Mail className="w-5 h-5 text-primary-700" />
+                {texts.publications_abonnement_title || "S'abonner aux bulletins du CRD"}
               </h3>
               <p className="text-sm text-ink-700 mt-2">
-                Recevez chaque trimestre les analyses stratégiques et revues VIGIE directement par e-mail.
+                {texts.publications_abonnement_text ||
+                  "Recevez chaque trimestre les analyses stratégiques et revues VIGIE directement par e-mail."}
               </p>
               <a href="#footer-newsletter" className="btn-primary w-full justify-center mt-4 text-sm font-semibold flex items-center gap-2">
                 <Download className="w-4 h-4" /> S'abonner à la revue
@@ -108,9 +114,12 @@ export default function PublicationsPage() {
 
             <Link to="/mediatheque" className="card p-5 block hover:border-primary-300 bg-white border border-gray-200 rounded-lg">
               <h3 className="font-display font-bold text-ink-900 flex items-center gap-2">
-                <Camera className="w-5 h-5 text-primary-700" /> Médiathèque
+                <Camera className="w-5 h-5 text-primary-700" />
+                {texts.publications_mediatheque_title || "Médiathèque"}
               </h3>
-              <p className="text-sm text-ink-600 mt-1">Photos, vidéos, cérémonies, reportages.</p>
+              <p className="text-sm text-ink-600 mt-1">
+                {texts.publications_mediatheque_text || "Photos, vidéos, cérémonies, reportages."}
+              </p>
             </Link>
           </aside>
         </div>

@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
-import { Alert, Button, EmptyState, Skeleton, formatDateTime } from "./ui";
+import { Alert, Button, EmptyState, Skeleton } from "./ui";
+import { formatDateTime } from "./editor";
 
 type ActivityRow = {
   id: number;
@@ -65,10 +66,11 @@ export default function AdminDashboard() {
     setLoading(true);
     setError(null);
     try {
-      const [contentRes, messagesRes, subscribersRes, activityRes] = await Promise.all([
+      const [contentRes, messagesRes, subscribersRes, mediaRes, activityRes] = await Promise.all([
         supabase.from("site_content").select("key,data"),
         supabase.from("contact_messages").select("id,status"),
         supabase.from("newsletter_subscribers").select("id,status"),
+        supabase.from("media_assets").select("id,status"),
         supabase
           .from("activity_log")
           .select("id,action,target,created_at")
@@ -76,7 +78,8 @@ export default function AdminDashboard() {
           .limit(5),
       ]);
 
-      const firstError = contentRes.error || messagesRes.error || subscribersRes.error || activityRes.error;
+      const firstError =
+        contentRes.error || messagesRes.error || subscribersRes.error || mediaRes.error || activityRes.error;
       if (firstError) throw new Error(firstError.message);
 
       const contentRows = (contentRes.data ?? []) as { key: string; data: unknown }[];
@@ -85,8 +88,8 @@ export default function AdminDashboard() {
         if (row.data && typeof row.data === "object") return total + 1;
         return total;
       }, 0);
-      const mediaRow = contentRows.find((row) => row.key === "media");
-      const mediaFiles = Array.isArray(mediaRow?.data) ? mediaRow.data.length : 0;
+      const mediaAssets = (mediaRes.data ?? []) as { id: string; status: string }[];
+      const mediaFiles = mediaAssets.filter((asset) => asset.status === "active").length;
       const messages = (messagesRes.data ?? []) as { id: string; status: string }[];
       const subscribers = (subscribersRes.data ?? []) as { id: string; status: string }[];
 
@@ -123,14 +126,14 @@ export default function AdminDashboard() {
       title: "Contenus publiés",
       icon: FileText,
       value: display(data.contentItems),
-      detail: "éléments enregistrés",
+      detail: "éléments publiés sur le site",
       link: "/admin/contenu",
     },
     {
       title: "Fichiers médias",
       icon: ImageIcon,
       value: display(data.mediaFiles),
-      detail: "médias référencés dans la galerie",
+      detail: "fichiers dans la médiathèque",
       link: "/admin/medias",
     },
     {
@@ -145,7 +148,7 @@ export default function AdminDashboard() {
       link: "/admin/messages",
     },
     {
-      title: "Abonnés newsletter",
+      title: "Abonnés à la lettre",
       icon: Mail,
       value: display(data.subscribers),
       detail: "abonnés actifs",
@@ -256,7 +259,7 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-2.5">
               <Activity className="h-4 w-4 text-[#1739aa]" aria-hidden="true" />
               <div>
-                <h2 id="dashboard-activity-title" className="text-[15px] font-semibold tracking-[-0.01em] text-ink-900">
+                <h2 id="dashboard-activity-title" className="text-[16px] font-semibold tracking-[-0.01em] text-ink-900">
                   Activité récente
                 </h2>
                 <p className="text-[12px] text-ink-500">Les cinq dernières actions enregistrées.</p>
@@ -318,7 +321,7 @@ export default function AdminDashboard() {
 
         <section className="adm-panel overflow-hidden" aria-labelledby="dashboard-shortcuts-title">
           <div className="border-b border-[#e5e8ee] px-4 py-3.5 sm:px-5">
-            <h2 id="dashboard-shortcuts-title" className="text-[15px] font-semibold tracking-[-0.01em] text-ink-900">
+            <h2 id="dashboard-shortcuts-title" className="text-[16px] font-semibold tracking-[-0.01em] text-ink-900">
               Raccourcis
             </h2>
             <p className="text-[12px] text-ink-500">Accès direct aux tâches courantes.</p>

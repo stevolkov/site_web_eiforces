@@ -13,7 +13,7 @@ export default function Testimonial() {
           initial={{ opacity: 0, x: -20 }}
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true }}
-          className="lg:col-span-5"
+          className="flex flex-col items-center text-center lg:col-span-5 lg:items-start lg:text-left"
         >
           <div className="aspect-[4/5] w-48 sm:w-64 lg:max-w-sm rounded-md border border-white/20 overflow-hidden bg-white/10 shadow-lg">
             <img
@@ -22,7 +22,7 @@ export default function Testimonial() {
               className="w-full h-full object-cover"
             />
           </div>
-          <div className="mt-5 flex items-center gap-3 bg-white/10 border border-white/20 rounded-md p-4">
+          <div className="mt-5 flex w-full items-center justify-center gap-3 bg-white/10 border border-white/20 rounded-md p-4 lg:justify-start">
             <Award className="w-6 h-6 text-white shrink-0" />
             <div>
               <div className="font-semibold text-white">Chevalier de l'Ordre National du Mérite</div>

@@ -1,13 +1,18 @@
 import PageTitle from "../components/layout/PageTitle";
 import OrgChart from "../components/common/OrgChart";
+import { useTextsStore } from "../content/store";
 
 export default function OrganigrammePage() {
+  const { texts } = useTextsStore();
   return (
     <>
       <PageTitle
         eyebrow="Organisation"
-        title="Organigramme"
-        subtitle="Une chaîne de commandement claire : tutelle étatique, conseil d'administration, direction générale et divisions opérationnelles."
+        title={texts.org_chart_page_title || "Organigramme"}
+        subtitle={
+          texts.org_chart_page_subtitle ||
+          "Une chaîne de commandement claire : tutelle étatique, conseil d'administration, direction générale et divisions opérationnelles."
+        }
       />
 
       <section className="sec-pad">

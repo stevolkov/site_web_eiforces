@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin, Send, ShieldCheck, ExternalLink, Loader2 } from "lucide-react";
 import { SITE } from "../../content/site";
+import { useTextsStore } from "../../content/store";
 import { subscribeNewsletter, type FormActionResult } from "../../lib/forms";
 
 export default function Footer() {
+  const { texts } = useTextsStore();
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterSending, setNewsletterSending] = useState(false);
   const [newsletterFeedback, setNewsletterFeedback] = useState<FormActionResult | null>(null);
@@ -36,24 +38,25 @@ export default function Footer() {
               <div>
                 <div className="font-display font-bold text-gray-900 text-lg tracking-tight">EIFORCES</div>
                 <div className="text-xs font-mono text-gray-500 uppercase tracking-wider">
-                  {SITE.fullName}
+                  {texts.site_full_name || SITE.fullName}
                 </div>
               </div>
             </div>
 
             <p className="text-sm text-gray-600 leading-relaxed mb-5">
-              Centre d'excellence continental pour la formation des forces de sécurité aux opérations de soutien à la paix et à la sécurité intérieure, conformément aux standards ONU et UA.
+              {texts.footer_description ||
+                "Centre d'excellence continental pour la formation des forces de sécurité aux opérations de soutien à la paix et à la sécurité intérieure, conformément aux standards ONU et UA."}
             </p>
 
             <div className="text-xs font-mono text-gray-500 uppercase tracking-wider border-t border-gray-200 pt-4 leading-relaxed">
-              {SITE.decree} · Yaoundé, Cameroun<br />
-              Établissement Public Administratif
+              {texts.site_decree || SITE.decree} · Yaoundé, Cameroun<br />
+              {texts.footer_legal_status || "Établissement Public Administratif"}
             </div>
 
             {/* Newsletter line */}
             <div id="footer-newsletter" className="mt-6 pt-6 border-t border-gray-200 scroll-mt-28">
               <div className="text-xs font-mono text-gray-600 uppercase tracking-wider mb-3 font-semibold">
-                Recevoir les communiqués & publications
+                {texts.footer_newsletter_title || "Recevoir les communiqués & publications"}
               </div>
               <form className="flex gap-2" onSubmit={handleNewsletter}>
                 <input
@@ -65,7 +68,7 @@ export default function Footer() {
                   maxLength={254}
                   value={newsletterEmail}
                   onChange={(e) => setNewsletterEmail(e.target.value)}
-                  placeholder="votre@institution.org"
+                  placeholder={texts.footer_newsletter_placeholder || "votre@institution.org"}
                   className="flex-1 min-w-0 bg-white border border-gray-200 rounded-md text-gray-900 text-sm placeholder:text-gray-400 px-3 py-2.5 focus:outline-none focus:border-gray-400 transition shadow-sm"
                 />
                 <button type="submit" disabled={newsletterSending} aria-label="S'inscrire aux communiqués" className="shrink-0 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 py-2.5 flex items-center gap-1.5 transition rounded-md shadow-sm disabled:opacity-60">
@@ -88,13 +91,13 @@ export default function Footer() {
             <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-gray-900 mb-5">
               Présentation
             </h4>
-            <FooterLinks items={[
+            <FooterLinks items={parseFooterLinks(texts.footer_links_presentation_raw, [
               ["Organisation", "/organisation"],
               ["Genèse & Évolution", "/organisation/genese"],
               ["Missions & Objectifs", "/organisation/missions"],
               ["Organigramme", "/organisation/organigramme"],
               ["Infrastructures", "/infrastructures"],
-            ]} />
+            ])} />
           </div>
 
           {/* Links Block: Activités */}
@@ -102,13 +105,13 @@ export default function Footer() {
             <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-gray-900 mb-5">
               Formation & Recherche
             </h4>
-            <FooterLinks items={[
+            <FooterLinks items={parseFooterLinks(texts.footer_links_activities_raw, [
               ["Formations Supérieures", "/formations"],
               ["Centre de Recherche CRD", "/recherche"],
               ["Publications VIGIE/RASI", "/publications"],
               ["Coopération Bilatérale", "/cooperation"],
               ["Médiathèque", "/mediatheque"],
-            ]} />
+            ])} />
           </div>
 
           {/* Links Block: Accès rapide */}
@@ -116,12 +119,12 @@ export default function Footer() {
             <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-gray-900 mb-5">
               Accès Rapide
             </h4>
-            <FooterLinks items={[
+            <FooterLinks items={parseFooterLinks(texts.footer_links_quick_raw, [
               ["Actualités", "/actualites"],
               ["Concours & Recrutements", "/concours"],
               ["Forum EIFORCES", "/forum"],
               ["Contact & Infos Pratiques", "/contact"],
-            ]} />
+            ])} />
           </div>
 
           {/* Contact Column */}
@@ -132,23 +135,23 @@ export default function Footer() {
             <ul className="space-y-4 text-sm text-gray-600">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />
-                <span className="leading-relaxed">{SITE.contact.address}<br />{SITE.contact.campus}</span>
+                <span className="leading-relaxed">{texts.contact_address || SITE.contact.address}<br />{texts.contact_campus || SITE.contact.campus}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-gray-400 shrink-0" />
-                <a href={`tel:${SITE.contact.phone}`} className="hover:text-gray-900 transition font-medium">{SITE.contact.phone}</a>
+                <a href={`tel:${texts.contact_phone || SITE.contact.phone}`} className="hover:text-gray-900 transition font-medium">{texts.contact_phone || SITE.contact.phone}</a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-gray-400 shrink-0" />
-                <a href={`mailto:${SITE.contact.email}`} className="hover:text-gray-900 transition font-medium">{SITE.contact.email}</a>
+                <a href={`mailto:${texts.contact_email || SITE.contact.email}`} className="hover:text-gray-900 transition font-medium">{texts.contact_email || SITE.contact.email}</a>
               </li>
             </ul>
 
             {/* Social */}
             <div className="mt-6 flex gap-2">
-              <SocialLink href={SITE.social.facebook} label="Facebook">FB</SocialLink>
-              <SocialLink href="#" label="YouTube">YT</SocialLink>
-              <SocialLink href="#" label="LinkedIn">IN</SocialLink>
+              <SocialLink href={texts.social_facebook || SITE.social.facebook} label="Facebook">FB</SocialLink>
+              <SocialLink href={texts.social_youtube || "#"} label="YouTube">YT</SocialLink>
+              <SocialLink href={texts.social_linkedin || "#"} label="LinkedIn">IN</SocialLink>
             </div>
           </div>
         </div>
@@ -159,17 +162,17 @@ export default function Footer() {
         <div className="container-12 py-4 flex flex-wrap gap-5 items-center justify-center lg:justify-start text-xs font-mono text-gray-500 uppercase tracking-wider font-semibold">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-gray-400" />
-            Centre d'Excellence CEEAC
+            {texts.footer_accreditation_1 || "Centre d'Excellence CEEAC"}
           </span>
           <span className="text-gray-300 hidden sm:block">·</span>
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-gray-400" />
-            Pôle d'Excellence Union Africaine
+            {texts.footer_accreditation_2 || "Pôle d'Excellence Union Africaine"}
           </span>
           <span className="text-gray-300 hidden md:block">·</span>
           <span className="flex items-center gap-1.5">
             <ExternalLink className="w-4 h-4 text-gray-400" />
-            Certifié ONU Standard ITS
+            {texts.footer_accreditation_3 || "Certifié ONU Standard ITS"}
           </span>
         </div>
       </div>
@@ -189,6 +192,19 @@ export default function Footer() {
       <div className="stripe-cmr h-1" />
     </footer>
   );
+}
+
+function parseFooterLinks(raw: string | undefined, fallback: [string, string][]): [string, string][] {
+  const parsed = (raw || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const parts = line.split("|");
+      return [(parts[0] || "").trim(), (parts[1] || "").trim()] as [string, string];
+    })
+    .filter(([label, href]) => label.length > 0 && href.length > 0);
+  return parsed.length > 0 ? parsed : fallback;
 }
 
 function FooterLinks({ items }: { items: [string, string][] }) {

@@ -115,7 +115,7 @@ export default function AdminLogin() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Votre mot de passe"
                   disabled={submitting}
-                  className="adm-input pr-10"
+                  className="adm-input adm-input-action"
                 />
                 <button
                   type="button"
@@ -135,15 +135,15 @@ export default function AdminLogin() {
           </form>
         </div>
 
-        <div className="mt-5 flex flex-col items-center gap-2 text-center text-[12.5px] text-ink-500 sm:flex-row sm:justify-between sm:text-left">
+        <div className="mt-5 flex flex-col items-center gap-1.5 text-center text-[12.5px] text-ink-500">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 font-medium text-ink-600 transition-colors hover:text-[#1739aa]"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-ink-600 transition-colors hover:text-[#1739aa]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Retour au site public
           </Link>
-          <span>Accès réservé aux administrateurs et éditeurs.</span>
+          <span>Accès réservé aux administrateurs et aux éditeurs.</span>
         </div>
       </div>
     </div>

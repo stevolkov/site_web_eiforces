@@ -1,15 +1,10 @@
 import {
-  createContext,
-  useCallback,
-  useContext,
   useEffect,
   useId,
   useRef,
-  useState,
   type ButtonHTMLAttributes,
   type ComponentType,
   type InputHTMLAttributes,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -280,7 +275,7 @@ export function EmptyState({
   return (
     <div className={`flex flex-col items-center justify-center text-center ${compact ? "px-4 py-7" : "px-6 py-12"}`}>
       <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#f1f3f7] text-[#67728e]">
-        <Icon className="h-5 w-5" />
+        <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
       <p className="text-sm font-medium text-ink-800">{title}</p>
       {description && <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-ink-500">{description}</p>}
@@ -315,23 +310,10 @@ export function UnderlineTabs<T extends string>({
   ariaLabel: string;
   className?: string;
 }) {
-  const listRef = useRef<HTMLDivElement>(null);
-
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    const currentIndex = tabs.findIndex((tab) => tab.id === value);
-    if (currentIndex < 0) return;
-    event.preventDefault();
-    const nextIndex = (currentIndex + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
-    const next = tabs[nextIndex];
-    onChange(next.id);
-    window.setTimeout(() => {
-      listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
-    }, 0);
-  };
-
   return (
-    <div ref={listRef} role="tablist" aria-label={ariaLabel} className={`adm-tabs ${className}`.trim()} onKeyDown={handleKeyDown}>
+    // Groupe de boutons à état pressé : plus simple et plus fiable qu'un motif
+    // d'onglets ARIA sans panneaux associés, tout en conservant l'aspect souligné.
+    <div role="group" aria-label={ariaLabel} className={`adm-tabs ${className}`.trim()}>
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const active = tab.id === value;
@@ -339,13 +321,11 @@ export function UnderlineTabs<T extends string>({
           <button
             key={tab.id}
             type="button"
-            role="tab"
-            aria-selected={active}
-            tabIndex={active ? 0 : -1}
+            aria-pressed={active}
             onClick={() => onChange(tab.id)}
             className="adm-tab"
           >
-            {Icon && <Icon />}
+            {Icon && <Icon aria-hidden="true" />}
             <span>{tab.label}</span>
             {tab.count != null && <span className="adm-tab-count">{tab.count}</span>}
           </button>
@@ -356,6 +336,10 @@ export function UnderlineTabs<T extends string>({
 }
 
 /* ─── Fenêtres modales ────────────────────────────────────────────────────── */
+
+/* Pile des modales ouvertes : seule la plus récente capte Échap, Tab et le focus. */
+const modalStack: string[] = [];
+let savedBodyOverflow: string | null = null;
 
 function getFocusable(root: HTMLElement): HTMLElement[] {
   const selector =
@@ -383,6 +367,8 @@ export function Modal({
   size?: "sm" | "md" | "lg" | "xl";
 }) {
   const titleId = useId();
+  const descriptionId = `${titleId}-description`;
+  const modalId = titleId;
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -390,8 +376,12 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
+    if (modalStack.length === 0) savedBodyOverflow = document.body.style.overflow;
+    modalStack.push(modalId);
+    document.body.style.overflow = "hidden";
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (modalStack[modalStack.length - 1] !== modalId) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current();
@@ -421,10 +411,9 @@ export function Modal({
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
 
     const focusTimer = window.setTimeout(() => {
+      if (modalStack[modalStack.length - 1] !== modalId) return;
       const panel = panelRef.current;
       if (!panel) return;
       const preferred = panel.querySelector<HTMLElement>("[data-autofocus]");
@@ -433,11 +422,16 @@ export function Modal({
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
+      const stackIndex = modalStack.lastIndexOf(modalId);
+      if (stackIndex >= 0) modalStack.splice(stackIndex, 1);
+      if (modalStack.length === 0) {
+        document.body.style.overflow = savedBodyOverflow ?? "";
+        savedBodyOverflow = null;
+      }
       window.clearTimeout(focusTimer);
       if (previouslyFocused && document.contains(previouslyFocused)) previouslyFocused.focus();
     };
-  }, [open]);
+  }, [modalId, open]);
 
   if (!open) return null;
 
@@ -449,7 +443,7 @@ export function Modal({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center overflow-y-auto p-0 sm:items-center sm:p-4">
+    <div className="adm-scope fixed inset-0 z-[100] flex items-end justify-center overflow-y-auto p-0 sm:items-center sm:p-4">
       <div
         className="adm-fade-in fixed inset-0 bg-[#0d0f18]/55"
         onClick={() => onCloseRef.current()}
@@ -460,6 +454,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={`adm-fade-in relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl border border-[#e5e8ee] bg-white shadow-xl outline-none sm:rounded-xl ${sizes[size]}`}
       >
@@ -468,7 +463,11 @@ export function Modal({
             <h2 id={titleId} className="text-[16px] font-semibold leading-snug tracking-[-0.01em] text-ink-900">
               {title}
             </h2>
-            {description && <p className="mt-1 text-[13px] leading-relaxed text-ink-500">{description}</p>}
+            {description && (
+              <p id={descriptionId} className="mt-1 text-[13px] leading-relaxed text-ink-500">
+                {description}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -538,171 +537,4 @@ export function ConfirmDialog({
       {description ? <div className="text-[13.5px] leading-relaxed text-ink-600">{description}</div> : null}
     </Modal>
   );
-}
-
-/* ─── Brouillons et enregistrement ────────────────────────────────────────── */
-
-export type Draft<T> = {
-  value: T;
-  setValue: (updater: T | ((previous: T) => T)) => void;
-  dirty: boolean;
-  markSaved: (snapshot: T) => void;
-  discard: () => void;
-};
-
-/**
- * Conserve une copie de travail d'une donnée du store.
- * Les modifications du store ne remplacent le brouillon que s'il est vierge,
- * afin de ne jamais perdre une saisie en cours lors d'un échec d'enregistrement.
- */
-export function useDraft<T>(source: T): Draft<T> {
-  const [value, setValue] = useState<T>(source);
-  const [baseline, setBaseline] = useState<T>(source);
-  const dirty = JSON.stringify(value) !== JSON.stringify(baseline);
-
-  const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
-  const lastSource = useRef(JSON.stringify(source));
-
-  useEffect(() => {
-    const serialised = JSON.stringify(source);
-    if (serialised === lastSource.current) return;
-    lastSource.current = serialised;
-    if (!dirtyRef.current) {
-      setValue(source);
-      setBaseline(source);
-    }
-  }, [source]);
-
-  const markSaved = useCallback((snapshot: T) => {
-    setBaseline(snapshot);
-  }, []);
-
-  const discard = useCallback(() => {
-    lastSource.current = JSON.stringify(source);
-    setValue(source);
-    setBaseline(source);
-  }, [source]);
-
-  return { value, setValue, dirty, markSaved, discard };
-}
-
-export type SaveTask = {
-  label: string;
-  dirty: boolean;
-  save: () => Promise<boolean>;
-  commit: () => void;
-};
-
-export type SaveFeedback = { variant: "success" | "error"; message: string };
-
-export function useEditorSave() {
-  const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<SaveFeedback | null>(null);
-  const savingRef = useRef(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    [],
-  );
-
-  const clearFeedback = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    setFeedback(null);
-  }, []);
-
-  const run = useCallback(async (tasks: SaveTask[]) => {
-    if (savingRef.current) return;
-    const pending = tasks.filter((task) => task.dirty);
-    if (pending.length === 0) return;
-
-    savingRef.current = true;
-    setSaving(true);
-    clearFeedback();
-
-    const failures: string[] = [];
-    for (const task of pending) {
-      try {
-        const ok = await task.save();
-        if (ok) task.commit();
-        else failures.push(task.label);
-      } catch {
-        failures.push(task.label);
-      }
-    }
-
-    savingRef.current = false;
-    setSaving(false);
-
-    if (failures.length > 0) {
-      setFeedback({
-        variant: "error",
-        message:
-          failures.length === 1
-            ? `L'enregistrement de « ${failures[0]} » a échoué. Les modifications restent à l'écran : vérifiez votre connexion puis réessayez.`
-            : `Enregistrement incomplet : ${failures.join(", ")} n'ont pas pu être enregistrés. Les modifications concernées restent à l'écran : réessayez.`,
-      });
-    } else {
-      setFeedback({ variant: "success", message: "Modifications enregistrées et publiées." });
-      timerRef.current = setTimeout(() => {
-        setFeedback(null);
-        timerRef.current = null;
-      }, 4000);
-    }
-  }, [clearFeedback]);
-
-  return { saving, feedback, run, clearFeedback };
-}
-
-/* ─── Garde des modifications non enregistrées ────────────────────────────── */
-
-export const AdminChromeContext = createContext<{ setDirty: (dirty: boolean) => void } | null>(null);
-
-export function useAdminDirty(dirty: boolean) {
-  const chrome = useContext(AdminChromeContext);
-  const setDirty = chrome?.setDirty;
-
-  useEffect(() => {
-    if (!setDirty) return;
-    setDirty(dirty);
-    return () => setDirty(false);
-  }, [dirty, setDirty]);
-
-  useEffect(() => {
-    if (!dirty) return;
-    const handler = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [dirty]);
-}
-
-/* ─── Formatage ───────────────────────────────────────────────────────────── */
-
-export function formatDateTime(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-export function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 }

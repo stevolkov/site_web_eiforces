@@ -1,6 +1,21 @@
 import { motion } from "framer-motion";
+import { useOrgBoardStore, useTextsStore } from "../../content/store";
+
+type OrgBoardMember = { name?: string; role?: string; sub?: string };
 
 export default function OrgChart() {
+  const { orgBoard } = useOrgBoardStore();
+  const { texts } = useTextsStore();
+  const board = ((orgBoard || []) as OrgBoardMember[]).filter((member) => (member.name || "").trim().length > 0);
+  const boardItems = board.length > 0 ? board : [
+    { name: "MINREX", role: "Membre" },
+    { name: "MINFI", role: "Membre" },
+    { name: "MINEPAT", role: "Membre" },
+    { name: "SED/CGN", role: "Membre" },
+    { name: "DGSN", role: "Membre" },
+    { name: "CEMP/PR", role: "Membre" },
+    { name: "Préfet de la Mefou et Afamba", role: "Membre" },
+  ];
   return (
     <div className="relative py-8 md:py-12 px-4 font-sans" style={{ background: "linear-gradient(to bottom right, #e8f0fe, #f4f7fb)" }}>
       
@@ -9,7 +24,7 @@ export default function OrgChart() {
       {/* ========================================================= */}
       <div className="lg:hidden flex flex-col max-w-sm mx-auto">
         <h2 className="text-xl font-black text-[#0f2675] mb-6 text-center uppercase tracking-wide">
-          La chaîne de commandement
+          {texts.org_chart_title || "La chaîne de commandement"}
         </h2>
         
         <div className="flex flex-col">
@@ -18,13 +33,9 @@ export default function OrgChart() {
           <div className="pl-6 border-l-2 border-[#6698ff] ml-4 space-y-5 mt-4 pt-1 pb-4">
             <OrgBox color="green" title="Membres" align="left">
               <ul className="text-xs mt-2 space-y-1 opacity-90 font-medium">
-                <li>- MINREX</li>
-                <li>- MINFI</li>
-                <li>- MINEPAT</li>
-                <li>- SED/CGN</li>
-                <li>- DGSN</li>
-                <li>- CEMP/PR</li>
-                <li>- Préfet de la Mefou et Afamba</li>
+                {boardItems.map((member, index) => (
+                  <li key={`${member.name}-${index}`}>- {member.name}</li>
+                ))}
               </ul>
             </OrgBox>
 
@@ -100,13 +111,9 @@ export default function OrgChart() {
             <div className="w-[30%] flex justify-center z-10 relative bg-[#e8f0fe] p-1 lg:p-2">
               <OrgBox color="green" title="Membres" align="left">
                 <ul className="text-[11px] lg:text-[13px] mt-2 space-y-1 opacity-90 font-medium">
-                  <li>- MINREX</li>
-                  <li>- MINFI</li>
-                  <li>- MINEPAT</li>
-                  <li>- SED/CGN</li>
-                  <li>- DGSN</li>
-                  <li>- CEMP/PR</li>
-                  <li>- Préfet de la Mefou...</li>
+                  {boardItems.map((member, index) => (
+                    <li key={`${member.name}-${index}`}>- {member.name}</li>
+                  ))}
                 </ul>
               </OrgBox>
             </div>

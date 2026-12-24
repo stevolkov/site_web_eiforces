@@ -20,7 +20,7 @@ export default function GlobalReach() {
     <section className="py-20 lg:py-28 bg-white border-b border-ink-100">
       <div className="container-12">
         {/* Section Header */}
-        <div className="pb-10 mb-12 border-b border-blue-100 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="pb-10 mb-12 border-b border-blue-100 flex flex-col items-center text-center md:flex-row md:items-end md:text-left justify-between gap-6">
           <div>
             <span className="text-xs font-mono text-blue-600 uppercase tracking-widest font-bold">
               RAYONNEMENT CONTINENTAL & DIRECTION
@@ -37,7 +37,7 @@ export default function GlobalReach() {
         <div className="grid lg:grid-cols-12 gap-12 items-center">
           {/* Left Column: Command & Leadership */}
           <div className="lg:col-span-5 lg:border-r lg:border-blue-100 lg:pr-12">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+            <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left gap-6">
               <div className="w-28 h-36 shrink-0 bg-white border border-blue-100 shadow-md overflow-hidden rounded-md">
                 <img
                   src={dgPhoto}
@@ -63,7 +63,7 @@ export default function GlobalReach() {
             </div>
 
             {/* Impact Numbers */}
-            <div className="mt-10 pt-8 border-t border-blue-100 grid grid-cols-2 gap-6">
+            <div className="mt-10 pt-8 border-t border-blue-100 grid grid-cols-2 gap-6 text-center sm:text-left">
               <div>
                 <div className="font-display text-4xl font-bold text-black">
                   <CountUp value={trained.value} suffix={trained.suffix} />
