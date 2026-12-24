@@ -29,12 +29,21 @@ export const SUPABASE_URL = supabaseUrl;
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && rawAnonKey);
 
+// Les contenus éditoriaux et la médiathèque doivent refléter immédiatement une
+// publication ou un remplacement d'image. Les réponses PostgREST ne portent pas
+// d'en-tête de cache explicite : on force donc les requêtes du client à ne jamais
+// être servies depuis le cache HTTP du navigateur.
+const noStoreFetch: typeof fetch = (input, init) => fetch(input, { ...init, cache: "no-store" });
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, rawAnonKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+      },
+      global: {
+        fetch: noStoreFetch,
       },
     })
   : null;

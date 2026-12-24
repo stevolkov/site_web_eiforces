@@ -1,27 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   NEWS, FORMATIONS, CONCOURS, STATS, RECHERCHE, COOPERATION,
   MISSIONS, VIGIE_ISSUES, NOTES, SITE, DIRECTION, PARTNERS, INFRA,
-  NAV, TIMELINE,
+  TIMELINE,
 } from "./site";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { EDITORIAL_IMAGES } from "./siteImages";
+import {
+  ALLOWED_CONTENT_KEYS,
+  filterAllowedTexts,
+  isAllowedContentKey,
+  validateSocialUrls,
+  type AllowedContentKey,
+} from "./editorialSchema";
 
 // ─── Core persistence helpers (Supabase + cache mémoire) ─────────────────────
 
 export const STORE_EVENT = "eiforces_store_update";
 const LOCAL_PREFIX = "eiforces_db_";
 
-// Clés stockées dans la table public.site_content.
-export const CONTENT_KEYS = [
-  "news", "publications", "formations", "concours", "stats", "vigie", "notes",
-  "missions", "cooperation", "infra", "texts", "partners", "media", "documents",
-  "navigation", "timeline", "formations_fondamental", "formations_thematique",
-  "home_gallery", "home_videos", "quick_links", "home_pillars",
-  "org_board", "org_units",
-] as const;
+// Clés éditoriales autorisées dans la table public.site_content.
+export const CONTENT_KEYS = ALLOWED_CONTENT_KEYS;
 
-type ContentKey = (typeof CONTENT_KEYS)[number];
+type ContentKey = AllowedContentKey;
 
 const cache = new Map<string, unknown>();
 const updatedAtCache = new Map<string, string>();
@@ -154,9 +155,14 @@ export async function loadAllContent(force = false): Promise<void> {
   patchStatus({ loading: true, error: null });
   loadPromise = (async () => {
     try {
+      // Filtre sans effet sur les données (aucune clé ne porte ce nom) mais qui
+      // rend l'URL unique : le navigateur ne peut pas resservir une ancienne
+      // réponse mise en cache après une publication ou un remplacement d'image.
+      const cacheBuster = `__eiforces_cache_${Date.now()}_${Math.random().toString(36).slice(2)}__`;
       const { data, error } = await supabase
         .from("site_content")
-        .select("key,data,updated_at,updated_by");
+        .select("key,data,updated_at,updated_by")
+        .neq("key", cacheBuster);
       if (error) throw error;
       cache.clear();
       updatedAtCache.clear();
@@ -177,19 +183,59 @@ export async function loadAllContent(force = false): Promise<void> {
   return loadPromise;
 }
 
+function sanitizePayloadForKey(key: string, data: unknown): { ok: true; data: unknown } | { ok: false; error: string } {
+  if (!isAllowedContentKey(key)) {
+    return { ok: false, error: `La clé « ${key} » relève de la structure fixe du site et n'est pas modifiable.` };
+  }
+  if (key === "texts") {
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      return { ok: false, error: "Format de textes éditoriaux invalide." };
+    }
+    const filtered = filterAllowedTexts(data as Record<string, unknown>);
+    const socialError = validateSocialUrls(filtered);
+    if (socialError) {
+      return { ok: false, error: socialError };
+    }
+    return { ok: true, data: filtered };
+  }
+  if (key === "stats") {
+    if (!Array.isArray(data)) {
+      return { ok: false, error: "Format des chiffres clés invalide." };
+    }
+    // Seules les valeurs numériques des statistiques existantes sont modifiables ;
+    // les libellés, suffixes et icônes restent fixes.
+    const normalized = STATS.map((base, idx) => {
+      const incoming = data[idx] as { value?: unknown } | undefined;
+      const num = Number(incoming?.value);
+      const value = Number.isFinite(num) && num >= 0 ? Math.round(num) : base.value;
+      return { ...base, value };
+    });
+    return { ok: true, data: normalized };
+  }
+  return { ok: true, data };
+}
+
 /**
  * Enregistre une section dans Supabase (ou en local si Supabase n'est pas configuré).
  * Retourne true en cas de succès ; false en cas d'échec (lastSaveError renseigné).
  */
 export async function saveStoredData(key: string, data: unknown): Promise<boolean> {
+  const checked = sanitizePayloadForKey(key, data);
+  if (!checked.ok) {
+    patchStatus({ lastSaveError: checked.error });
+    emit();
+    return false;
+  }
+  const cleanData = checked.data;
+
   const hadPrevious = cache.has(key);
   const previous = cache.get(key);
-  cache.set(key, data);
+  cache.set(key, cleanData);
 
   if (!supabase) {
     try {
       if (typeof localStorage !== "undefined") {
-        localStorage.setItem(`${LOCAL_PREFIX}${key}`, JSON.stringify(data));
+        localStorage.setItem(`${LOCAL_PREFIX}${key}`, JSON.stringify(cleanData));
       }
       patchStatus({ lastSaveError: null });
       emit();
@@ -230,7 +276,7 @@ export async function saveStoredData(key: string, data: unknown): Promise<boolea
 
     const { data: savedRow, error } = await supabase
       .from("site_content")
-      .upsert({ key, data, updated_by: currentUserId }, { onConflict: "key" })
+      .upsert({ key, data: cleanData, updated_by: currentUserId }, { onConflict: "key" })
       .select("key,updated_at")
       .single();
     if (error) throw new Error(error.message);
@@ -421,7 +467,6 @@ export function useDocumentsStore() {
   return { documents, saveDocuments: (d: any[]) => persist("documents", d) };
 }
 
-const DEFAULT_NAVIGATION = NAV;
 const DEFAULT_TIMELINE = TIMELINE;
 const DEFAULT_FORMATIONS_FONDAMENTAL = FORMATIONS.fondamental;
 const DEFAULT_FORMATIONS_THEMATIQUE = FORMATIONS.thematique;
@@ -438,35 +483,6 @@ const DEFAULT_HOME_VIDEOS = [
   { id: "video-3", title: "Stage SCUS 7 — Module tactique", image: EDITORIAL_IMAGES.actualitesEvenement, url: "" },
   { id: "video-4", title: "Instruction sur le campus d'Awaé", image: EDITORIAL_IMAGES.actualitesGouvernance, url: "" },
 ];
-const DEFAULT_QUICK_LINKS = [
-  {
-    id: "links-1",
-    title: "Formations",
-    links: [
-      { label: "Enseignement fondamental", href: "/formations#fondamental" },
-      { label: "Enseignement supérieur", href: "/formations#superieur" },
-      { label: "Enseignement thématique", href: "/formations#thematique" },
-    ],
-  },
-  {
-    id: "links-2",
-    title: "Coopération",
-    links: [
-      { label: "Partenariats bilatéraux", href: "/cooperation#bilaterale" },
-      { label: "Partenariats multilatéraux", href: "/cooperation#multilaterale" },
-      { label: "Autres partenariats", href: "/cooperation#autres" },
-    ],
-  },
-  {
-    id: "links-3",
-    title: "Services en ligne",
-    links: [
-      { label: "Bibliothèque virtuelle", href: "/mediatheque" },
-      { label: "Forum", href: "/forum" },
-      { label: "Conseils pratiques", href: "/publications" },
-    ],
-  },
-];
 const DEFAULT_HOME_PILLARS = [
   { id: "pillar-1", icon: "shield", num: "01", tag: "Axe Stratégique", title: "Stabilité régionale & Prévention des conflits", desc: "Contribuer au renforcement opérationnel des capacités africaines de maintien de la paix par une formation interdisciplinaire exigeante." },
   { id: "pillar-2", icon: "scale", num: "02", tag: "Doctrine & Normes", title: "Gouvernance sécuritaire & État de droit", desc: "Améliorer les doctrines d'emploi et l'encadrement juridique des forces de sécurité dans les contextes de crises complexes." },
@@ -474,10 +490,6 @@ const DEFAULT_HOME_PILLARS = [
 ];
 const DEFAULT_ORG_BOARD = DIRECTION.board;
 
-export function useNavigationStore() {
-  const navigation = useStoreValue<any[]>("navigation", DEFAULT_NAVIGATION);
-  return { navigation, saveNavigation: (d: any[]) => persist("navigation", d) };
-}
 export function useTimelineStore() {
   const timeline = useStoreValue<any[]>("timeline", DEFAULT_TIMELINE);
   return { timeline, saveTimeline: (d: any[]) => persist("timeline", d) };
@@ -497,10 +509,6 @@ export function useHomeGalleryStore() {
 export function useHomeVideosStore() {
   const videos = useStoreValue<any[]>("home_videos", DEFAULT_HOME_VIDEOS);
   return { videos, saveVideos: (d: any[]) => persist("home_videos", d) };
-}
-export function useQuickLinksStore() {
-  const quickLinks = useStoreValue<any[]>("quick_links", DEFAULT_QUICK_LINKS);
-  return { quickLinks, saveQuickLinks: (d: any[]) => persist("quick_links", d) };
 }
 export function useHomePillarsStore() {
   const pillars = useStoreValue<any[]>("home_pillars", DEFAULT_HOME_PILLARS);
@@ -695,14 +703,14 @@ const DEFAULT_TEXTS: Record<string, string> = {
   // Organisation / institutionnel
   org_status_title: "Le statut de l'EIFORCES",
   org_quick_title: "Présentation rapide",
-  org_quick_raw: "Création | Décret présidentiel n° 2008/179 du 22 mai 2008\nStatut | Établissement Public Administratif\nTutelle | Ministère de la Défense\nSiège | Yaoundé · Campus d'Awaé",
-  org_missions_strip_title: "Missions et objectifs",
-  org_direction_title: "Direction générale",
+  org_quick_raw: "8 189+ stagiaires formés\n26 pays partenaires\nCentre d'Excellence CEEAC + UA\nProcessus de certification ONU",
+  org_missions_strip_title: "Stabilité régionale · Gouvernance · Standards communs",
+  org_direction_title: "Direction",
   org_coordinates_title: "Coordonnées",
   missions_tasks_title: "Cinq missions principales",
-  missions_pillars_title: "Trois piliers d'action",
+  missions_pillars_title: "Triple objectif",
   missions_formations_title: "Formation — objectifs concrets",
-  missions_formations_raw: "Former les officiers supérieurs à la conception et à la conduite d'opérations de sécurité\nPréparer les cadres à la gestion de crise et aux opérations de soutien à la paix\nDévelopper l'expertise en droit des conflits armés et droits humains\nRenforcer l'interopérabilité entre forces de police, gendarmerie et composantes civiles",
+  missions_formations_raw: "Constituer et maintenir un réservoir d'unités polyvalentes et interopérables\nEnseigner une méthode unique de commandement et parfaire les aptitudes opérationnelles\nFormer des formateurs en ordre public (doctrine d'emploi rénovée)\nFormer des experts en ordre public aptes à diriger une équipe pédagogique\nParticiper à la conception de la doctrine de l'ordre public\nCertifier les unités de sécurité intérieure à l'échelle continentale",
   genese_page_title: "Genèse et évolution",
   genese_page_subtitle: "De la réflexion initiale en 2005 à l'École Internationale des Forces de Sécurité d'aujourd'hui.",
   genese_page_intro: "L'histoire de l'EIFORCES est celle d'une réponse africaine aux besoins de formation des forces de sécurité pour les opérations de soutien à la paix.",
@@ -710,10 +718,10 @@ const DEFAULT_TEXTS: Record<string, string> = {
   org_chart_page_title: "Organigramme",
   org_chart_page_subtitle: "Une chaîne de commandement claire : tutelle étatique, conseil d'administration, direction générale et divisions opérationnelles.",
   org_chart_title: "La chaîne de commandement",
-  infra_page_title: "Infrastructures",
-  infra_page_subtitle: "Le campus d'Awaé offre un cadre d'instruction et d'hébergement adapté aux formations nationales et internationales.",
-  infra_campus_title: "Le campus d'Awaé",
-  infra_campus_text: "Situé à environ 50 km au sud-ouest de Yaoundé, le campus d'Awaé accueille les formations, les exercices pratiques et l'hébergement des stagiaires.",
+  infra_page_title: "Ressources infrastructurelles",
+  infra_page_subtitle: "~42 hectares dédiés à la formation, à 50 km au sud-ouest de Yaoundé dans la Mefou-Afamba.",
+  infra_campus_title: "Un campus pensé pour l'opérationnel",
+  infra_campus_text: "Le campus d'Awaé couvre environ 42 hectares au cœur de la subdivision d'Awaé, département de la Mefou-Afamba. Il accueille chaque année plusieurs promotions simultanées : enseignement supérieur, fondamental et thématique.",
   infra_image: EDITORIAL_IMAGES.jpoCeremonieOfficiels,
   infra_image_alt: "Cérémonie officielle sur le campus d'Awaé",
 
@@ -728,10 +736,10 @@ const DEFAULT_TEXTS: Record<string, string> = {
   formations_documents_empty: "Les fiches de stage seront publiées prochainement.",
 
   // Recherche
-  recherche_crd_axes_title: "Axes d'activité du CRD",
-  recherche_themes_title: "Thèmes de recherche",
+  recherche_crd_axes_title: "Axes de recherche",
+  recherche_themes_title: "Thèmes récents",
   recherche_publications_title: "Publications",
-  recherche_vigie_title: "Bulletin VIGIE",
+  recherche_vigie_title: "Bulletin d'analyse stratégique et prospective",
   recherche_notes_title: "Notes d'éclairage",
   recherche_cta_title: "Consulter toutes les publications",
 
@@ -743,11 +751,11 @@ const DEFAULT_TEXTS: Record<string, string> = {
 
   // Actualités
   actualites_ops_title: "Opérations grand public",
-  actualites_ops_text: "Des actions de proximité au service de la sécurité et de la protection des citoyens.",
-  actualites_ops_tags_raw: "Bibliothèque virtuelle\nForum\nCyber sécurité\nSécurité routière\nProtection des enfants\nConseils pratiques",
+  actualites_ops_text: "L'EIFORCES s'ouvre aux citoyens : journées portes ouvertes, actions civiques, expositions, stages grand public. Une école tournée vers la société camerounaise.",
+  actualites_ops_tags_raw: "Actions civiques & citoyennes\nJournées Portes ouvertes\nExpositions\nStages",
   actualites_ops_image: EDITORIAL_IMAGES.actualitesOperations,
   actualites_ops_image_alt: "Opérations grand public de l'EIFORCES",
-  actualites_filter_label: "Filtrer : Toutes",
+  actualites_filter_label: "Filtrer :",
 
   // Concours
   concours_steps_title: "Déroulement type d'un concours",
@@ -774,9 +782,9 @@ const DEFAULT_TEXTS: Record<string, string> = {
   mediatheque_gallery_empty: "Aucun média publié pour le moment.",
 
   // Contact
-  contact_form_title: "Écrivez-nous",
+  contact_form_title: "Envoyer un message",
   contact_form_intro: "Pour toute question sur les formations, les concours ou les partenariats, utilisez le formulaire ci-dessous.",
-  contact_signal_title: "Signaler un contenu",
+  contact_signal_title: "Signaler un incident",
   contact_map_title: "Nous trouver",
   contact_hours_title: "Horaires d'accueil",
 
@@ -791,10 +799,92 @@ const DEFAULT_TEXTS: Record<string, string> = {
   notfound_title: "Page introuvable",
   notfound_text: "La page que vous recherchez n'existe pas ou a été déplacée.",
   notfound_cta: "Retour à l'accueil",
+
+  // Harmonisation éditeur / site
+  home_ticker_label: "Dernière actualité",
+  home_ticker_cta: "Toutes les actualités",
+  home_intro_decree_label: "FONDEMENT JURIDIQUE",
+  home_crd_item_cta: "Consulter",
+
+  org_eyebrow: "Présentation",
+  org_quick_cta: "Découvrir la genèse",
+  org_chart_section_title: "Organigramme",
+  org_missions_strip_eyebrow: "Notre triple objectif",
+  genese_page_eyebrow: "Organisation",
+  genese_timeline_eyebrow: "Genèse & évolution",
+  genese_timeline_description: "Dix-sept années au service de la paix et de la sécurité sur le continent africain.",
+  genese_cta_title: "Un héritage pour le continent",
+  genese_cta_button: "Lire nos missions et objectifs",
+  missions_page_eyebrow: "Organisation",
+  org_chart_page_eyebrow: "Organisation",
+  infra_page_eyebrow: "Campus d'Awaé",
+  formations_page_eyebrow: "Catalogue Officiel & Cursus",
+  formations_fondamental_pole_ordre_public_title: "Pôle Ordre Public",
+  formations_fondamental_pole_ordre_public_subtitle: "Maintien de l'ordre, protection des institutions & gestion des crises",
+  formations_fondamental_pole_ordre_public_desc: "Formation des formateurs, pré-déploiement, commandement opérationnel, neutralisation des explosifs et protection des hautes personnalités.",
+  formations_fondamental_pole_judiciaire_title: "Pôle Police Judiciaire",
+  formations_fondamental_pole_judiciaire_subtitle: "Investigations spécialisées, criminalistique & police scientifique",
+  formations_fondamental_pole_judiciaire_desc: "Investigation approfondie, police technique et scientifique, prévôté — pour renforcer l'efficacité de la chaîne pénale.",
+  formations_candidature_cta: "Dossier de Candidature",
+  formations_tuition_label: "Frais d'inscription",
+  formations_skills_label: "Compétences clés & Sanction",
+  formations_thematique_item_meta: "Stage Spécialisé · Niveau Intermédiaire & Stratégique",
+  formations_documents_eyebrow: "DOCUMENTATION COMPLÉMENTAIRE",
+  formations_documents_download_cta: "Télécharger le document PDF →",
+  formations_documents_unavailable: "Document bientôt disponible en ligne",
+  recherche_page_eyebrow: "Centre de Recherche et de Documentation",
+  recherche_vigie_eyebrow: "Archive VIGIE",
+  recherche_vigie_description: "VIGIE publie trimestriellement les analyses prospectives du CRD/EIFORCES.",
+  recherche_vigie_cta: "Toutes les publications",
+  recherche_notes_heading: "+25 publications thématiques",
+  recherche_notes_description: "Le CRD publie régulièrement des notes d'éclairage sur l'actualité géopolitique et sécuritaire. Sélection ci-dessous.",
+  recherche_cta_text: "VIGIE, RASI, Notes d'éclairage, actes de colloques — accédez à l'intégralité de la production du CRD.",
+  recherche_cta_button: "Voir les publications",
+  publications_page_eyebrow: "Bibliothèque & Production scientifique",
+  publications_catalog_title: "Catalogue des publications officielles",
+  publications_item_download_cta: "Télécharger le document complet (PDF)",
+  publications_item_unavailable: "Document bientôt disponible en ligne",
+  publications_abonnement_cta: "S'abonner à la revue",
+  publications_last_update_label: "Dernière mise à jour",
+  cooperation_page_eyebrow: "Coopération internationale",
+  cooperation_bilaterale_eyebrow: "Bilateral",
+  cooperation_multilaterale_eyebrow: "Multilateral",
+  cooperation_autres_eyebrow: "Networks",
+  actualites_page_eyebrow: "Actualités",
+  actualites_read_cta: "Lire l'article",
+  actualites_filter_all: "Toutes",
+  actualites_ops_card_label: "Programmes ouverts au public",
+  concours_page_eyebrow: "Recrutement",
+  concours_communique_cta: "Communiqué",
+  concours_seealso_actualites_cta: "Toutes les actualités",
+  concours_seealso_publications_cta: "Communiqués officiels",
+  mediatheque_page_eyebrow: "Médiathèque",
+  contact_page_eyebrow: "Contact",
+  contact_info_address_title: "Adresse",
+  contact_info_phone_title: "Téléphone",
+  contact_info_email_title: "E-mails",
+  contact_report_description: "Comptes fictifs, arnaques ou contenus suspects ?",
+  contact_map_caption: "Carte Google Maps — Awaé, Cameroun",
+  contact_form_submit_label: "Envoyer le message",
+  contact_report_submit_label: "Signaler",
+  forum_page_eyebrow: "Communauté",
+  forum_page_heading: "Le forum sera bientôt rouvert",
+  forum_cta_label: "Demander un accès",
+  legal_mentions_eyebrow: "Informations Légales",
+  legal_mentions_subtitle: "Cadre juridique, responsabilités et conditions d'utilisation de la plateforme EIFORCES.",
+  legal_mentions_card_title: "Éditeur du site et conditions d'utilisation",
+  legal_privacy_eyebrow: "Vie Privée & Données",
+  legal_privacy_subtitle: "Engagements de l'EIFORCES concernant la protection, la collecte et l'utilisation de vos données.",
+  legal_privacy_card_title: "Protection de vos données personnelles",
+  footer_location: "Yaoundé, Cameroun",
+  footer_copyright_label: "Tous droits réservés",
 };
 
 export function useTextsStore() {
-  const texts = useStoreValue<Record<string, string>>("texts", DEFAULT_TEXTS);
+  const stored = useStoreValue<Record<string, string>>("texts", DEFAULT_TEXTS);
+  // Seules les clés éditoriales autorisées peuvent surcharger DEFAULT_TEXTS ;
+  // les mentions fixes, boutons et libellés d'interface restent immuables.
+  const texts = useMemo(() => ({ ...DEFAULT_TEXTS, ...filterAllowedTexts(stored) }), [stored]);
   return { texts, saveTexts: (d: Record<string, string>) => persist("texts", d) };
 }
 

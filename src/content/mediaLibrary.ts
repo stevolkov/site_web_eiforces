@@ -2,12 +2,19 @@ import { useSyncExternalStore } from "react";
 import { supabase } from "../lib/supabase";
 import { sanitizeMediaUrl } from "../security/url";
 import { sanitizeStorageFileName } from "../lib/validation";
-import { getStoredData, loadAllContent, saveStoredData } from "./store";
+import {
+  CONTENT_KEYS,
+  getStoredData,
+  getStoreStatus,
+  loadAllContent,
+  saveStoredData,
+} from "./store";
 
 export const MEDIA_BUCKET = "media";
 
 export type MediaKind = "photo" | "video" | "document" | "presse";
 export type MediaStatus = "active" | "archived";
+export type PublicMediaFilter = MediaKind | "all";
 export type MediaFocalPoint = "center" | "top" | "bottom" | "left" | "right";
 export type SlotAction = "assign" | "replace" | "remove" | "restore" | "import";
 
@@ -38,6 +45,7 @@ export type MediaAsset = {
   focal_point: MediaFocalPoint;
   checksum: string | null;
   status: MediaStatus;
+  show_in_public_gallery: boolean;
   current_version_id: string | null;
   storage_bucket: string;
   created_at: string;
@@ -124,6 +132,59 @@ export function getMediaLibraryState(): MediaLibraryState {
 export function useMediaLibraryState(): MediaLibraryState {
   return useSyncExternalStore(subscribeMediaLibrary, getMediaLibraryState, getMediaLibraryState);
 }
+
+/**
+ * État séparé de la médiathèque publique. Il ne contient que les médias
+ * explicitement sélectionnés et actifs, chargés par une requête dédiée qui ne
+ * récupère ni les usages, ni l'historique, ni les médias non sélectionnés.
+ */
+export type PublicMediaGalleryState = {
+  loading: boolean;
+  ready: boolean;
+  error: string | null;
+  assets: MediaAsset[];
+};
+
+let publicGalleryState: PublicMediaGalleryState = {
+  loading: false,
+  ready: false,
+  error: null,
+  assets: [],
+};
+
+const publicGalleryListeners = new Set<() => void>();
+let publicGalleryLoadPromise: Promise<void> | null = null;
+let publicGalleryRequest = 0;
+
+export function subscribePublicGallery(listener: () => void): () => void {
+  publicGalleryListeners.add(listener);
+  return () => {
+    publicGalleryListeners.delete(listener);
+  };
+}
+
+function emitPublicGallery(next: PublicMediaGalleryState) {
+  publicGalleryState = next;
+  publicGalleryListeners.forEach((listener) => listener());
+}
+
+export function getPublicGalleryState(): PublicMediaGalleryState {
+  return publicGalleryState;
+}
+
+export function usePublicMediaGalleryState(): PublicMediaGalleryState {
+  return useSyncExternalStore(subscribePublicGallery, getPublicGalleryState, getPublicGalleryState);
+}
+
+export function filterPublicMediaAssets(assets: MediaAsset[], filter: PublicMediaFilter): MediaAsset[] {
+  return assets.filter((asset) =>
+    asset.status === "active" &&
+    asset.show_in_public_gallery === true &&
+    Boolean(sanitizeMediaUrl(asset.url || asset.current?.public_url || "")) &&
+    (filter === "all" || asset.kind === filter),
+  );
+}
+
 
 function setState(patch: Partial<MediaLibraryState>) {
   emit({ ...state, ...patch });
@@ -307,6 +368,7 @@ function hydrateAssets(assets: MediaAsset[], versions: MediaVersion[]): MediaAss
       list.find((version) => version.id === asset.current_version_id) ?? list[0] ?? null;
     return {
       ...asset,
+      show_in_public_gallery: asset.show_in_public_gallery === true,
       versions: list,
       current,
       url: normaliseUrl(current?.public_url ?? ""),
@@ -385,11 +447,37 @@ export async function loadMediaLibrary(force = false, silent = false): Promise<v
 
   loadPromise = (async () => {
     try {
+      // Filtres sans effet sur les données mais uniques : ils empêchent le
+      // navigateur de servir une liste de médias ou une version ancienne depuis
+      // son cache HTTP après un remplacement.
+      const cacheBuster = `__eiforces_media_${Date.now()}_${Math.random().toString(36).slice(2)}__`;
+      const cacheBusterUuid = crypto.randomUUID();
+      const cacheBusterNumber = -(Date.now() * 1000 + Math.floor(Math.random() * 1000));
       const [assetsRes, versionsRes, usagesRes, historyRes] = await Promise.all([
-        supabase.from("media_assets").select("*").order("updated_at", { ascending: false }).limit(2000),
-        supabase.from("media_versions").select("*").order("created_at", { ascending: false }).limit(5000),
-        supabase.from("media_usages").select("*").order("assigned_at", { ascending: false }).limit(2000),
-        supabase.from("media_history").select("*").order("created_at", { ascending: false }).limit(500),
+        supabase
+          .from("media_assets")
+          .select("*")
+          .neq("id", cacheBusterUuid)
+          .order("updated_at", { ascending: false })
+          .limit(2000),
+        supabase
+          .from("media_versions")
+          .select("*")
+          .neq("id", cacheBusterUuid)
+          .order("created_at", { ascending: false })
+          .limit(5000),
+        supabase
+          .from("media_usages")
+          .select("*")
+          .neq("slot_id", cacheBuster)
+          .order("assigned_at", { ascending: false })
+          .limit(2000),
+        supabase
+          .from("media_history")
+          .select("*")
+          .neq("id", cacheBusterNumber)
+          .order("created_at", { ascending: false })
+          .limit(500),
       ]);
       const firstError = assetsRes.error || versionsRes.error || usagesRes.error || historyRes.error;
       if (firstError) {
@@ -429,13 +517,238 @@ export async function loadMediaLibrary(force = false, silent = false): Promise<v
   return loadPromise;
 }
 
+/**
+ * Charge uniquement la sélection éditoriale de la médiathèque publique.
+ * Aucun repli vers la bibliothèque complète n'est effectué : sans sélection,
+ * la galerie reste vide.
+ */
+export async function loadPublicMediaGallery(force = false): Promise<void> {
+  if (!supabase) {
+    emitPublicGallery({ loading: false, ready: true, error: null, assets: [] });
+    return;
+  }
+  if (publicGalleryLoadPromise && !force) return publicGalleryLoadPromise;
+
+  const request = ++publicGalleryRequest;
+  // Ne jamais réafficher une ancienne sélection pendant un rechargement.
+  emitPublicGallery({ loading: true, ready: false, error: null, assets: [] });
+  publicGalleryLoadPromise = (async () => {
+    try {
+      const rows: MediaAsset[] = [];
+      const batchSize = 200;
+      // Pagination explicite : évite la limite PostgREST et les URL trop longues.
+      for (let offset = 0; ; offset += batchSize) {
+        const { data, error } = await supabase
+          .from("media_assets")
+          .select("*")
+          .eq("status", "active")
+          .eq("show_in_public_gallery", true)
+          .order("updated_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(offset, offset + batchSize - 1);
+        if (error) throw error;
+        if (request !== publicGalleryRequest) return;
+        const page = (data ?? []) as MediaAsset[];
+        rows.push(...page);
+        if (page.length < batchSize) break;
+      }
+
+      // Défense supplémentaire : même connecté comme staff, ne récupérer que
+      // la version courante de médias actifs et explicitement sélectionnés.
+      const selected = rows.filter(
+        (asset) => asset.status === "active" && asset.show_in_public_gallery === true && asset.current_version_id,
+      );
+      const versionIds = [...new Set(selected.map((asset) => asset.current_version_id!))];
+      const versions: MediaVersion[] = [];
+      for (let offset = 0; offset < versionIds.length; offset += batchSize) {
+        const { data, error } = await supabase
+          .from("media_versions")
+          .select("*")
+          .in("id", versionIds.slice(offset, offset + batchSize));
+        if (error) throw error;
+        if (request !== publicGalleryRequest) return;
+        versions.push(...((data ?? []) as MediaVersion[]));
+      }
+      const currentById = new Map(versions.map((version) => [version.id, version]));
+      const assets = selected.flatMap((asset) => {
+        const current = currentById.get(asset.current_version_id!);
+        if (!current || current.asset_id !== asset.id) return [];
+        const url = normaliseUrl(current.public_url);
+        if (!url) return [];
+        return [{ ...asset, current, versions: [current], url }];
+      });
+
+      if (request === publicGalleryRequest) {
+        emitPublicGallery({ loading: false, ready: true, error: null, assets });
+      }
+    } catch (error) {
+      if (request === publicGalleryRequest) {
+        emitPublicGallery({
+          loading: false,
+          ready: false,
+          error: "Impossible de charger la médiathèque publique. Réessayez ultérieurement.",
+          assets: [],
+        });
+        // Diagnostic technique réservé à la console, aucune donnée de repli.
+        console.error("Chargement de la sélection publique impossible", error);
+      }
+    } finally {
+      if (request === publicGalleryRequest) publicGalleryLoadPromise = null;
+    }
+  })();
+  return publicGalleryLoadPromise;
+}
+
 async function refreshLibrary(): Promise<void> {
   await loadMediaLibrary(true, true);
 }
 
+/* ─── Propagation d'une nouvelle version dans le contenu et les usages ────── */
+
+/** Toutes les adresses publiées par les versions de l'asset (hors adresse cible). */
+function collectMediaVersionUrls(asset: MediaAsset, excludeUrl?: string): string[] {
+  const urls = new Set<string>();
+  const add = (url: string | null | undefined) => {
+    if (url && url !== excludeUrl) urls.add(url);
+  };
+  (asset.versions ?? []).forEach((version) => add(version.public_url));
+  add(asset.current?.public_url);
+  add(asset.url);
+  return Array.from(urls);
+}
+
+/**
+ * Remplace les URL des versions précédentes par l'URL cible dans une valeur
+ * de contenu, y compris les chaînes JSON imbriquées (textes, galeries, etc.).
+ * Retourne la valeur d'origine (même référence) si rien n'a changé.
+ */
+function replaceMediaUrlsInValue(value: unknown, previousUrls: readonly string[], targetUrl: string): unknown {
+  if (typeof value === "string") {
+    let next = value;
+    for (const previousUrl of previousUrls) {
+      if (previousUrl && next.includes(previousUrl)) {
+        next = next.split(previousUrl).join(targetUrl);
+      }
+    }
+    return next;
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const next = value.map((item) => {
+      const replaced = replaceMediaUrlsInValue(item, previousUrls, targetUrl);
+      if (replaced !== item) changed = true;
+      return replaced;
+    });
+    return changed ? next : value;
+  }
+  if (value !== null && typeof value === "object") {
+    let changed = false;
+    const next: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      const replaced = replaceMediaUrlsInValue(item, previousUrls, targetUrl);
+      if (replaced !== item) changed = true;
+      next[key] = replaced;
+    }
+    return changed ? next : value;
+  }
+  return value;
+}
+
+/**
+ * Met à jour toutes les références à une ancienne adresse de l'asset dans les
+ * contenus éditables (`site_content`), via le mécanisme de persistance du
+ * store : cache mémoire, écriture Supabase (RLS staff) et événement STORE_EVENT.
+ */
+async function propagateMediaUrlToContent(
+  assetId: string,
+  previousUrls: readonly string[],
+  targetUrl: string,
+): Promise<string[]> {
+  if (!targetUrl || previousUrls.length === 0) return [];
+  if (!getStoreStatus().ready) {
+    await loadAllContent();
+    if (!getStoreStatus().ready) {
+      throw new Error(
+        `Impossible de charger le contenu du site pour propager la nouvelle adresse du média (${assetId}).`,
+      );
+    }
+  }
+  const updatedKeys: string[] = [];
+  const failedKeys: string[] = [];
+  for (const key of CONTENT_KEYS) {
+    const current = getStoredData<unknown>(key, null);
+    if (current === null || current === undefined) continue;
+    const next = replaceMediaUrlsInValue(current, previousUrls, targetUrl);
+    if (next === current) continue;
+    const saved = await saveStoredData(key, next);
+    if (!saved) {
+      failedKeys.push(key);
+      continue;
+    }
+    updatedKeys.push(key);
+  }
+  if (failedKeys.length > 0) {
+    throw new Error(
+      `La nouvelle adresse du média n'a pas pu être propagée dans le contenu : ${failedKeys.join(", ")}.`,
+    );
+  }
+  return updatedKeys;
+}
+
+/**
+ * Aligne les emplacements (`media_usages`) de l'asset sur la version cible.
+ * Les policies `media_usages_staff_update` autorisent cette mise à jour staff.
+ */
+async function syncMediaAssetUsages(
+  assetId: string,
+  versionId: string,
+  targetUrl: string,
+): Promise<void> {
+  if (!supabase || !versionId || !targetUrl) return;
+  // Mise à jour de tous les emplacements de l'asset, y compris ceux qui n'ont
+  // pas encore été chargés dans l'état local (limite de pagination).
+  const { error } = await supabase
+    .from("media_usages")
+    .update({
+      version_id: versionId,
+      url: targetUrl,
+      assigned_at: new Date().toISOString(),
+    })
+    .eq("asset_id", assetId);
+  if (error) {
+    throw new Error(friendlyError(error, "La mise à jour des emplacements du média a échoué."));
+  }
+}
+
+/**
+ * Après remplacement ou rétablissement d'une version, aligne les usages et les
+ * contenus éditables sur la nouvelle adresse, puis recharge l'état de la
+ * médiathèque. Les deux opérations sont tentées même si l'une échoue.
+ */
+async function propagateMediaVersionReferences(
+  asset: MediaAsset,
+  targetVersion: MediaVersion | null,
+  targetUrl: string,
+): Promise<void> {
+  const previousUrls = collectMediaVersionUrls(asset, targetUrl);
+  let failure: unknown = null;
+  try {
+    await syncMediaAssetUsages(asset.id, targetVersion?.id ?? "", targetUrl);
+  } catch (error) {
+    failure = error;
+  }
+  try {
+    await propagateMediaUrlToContent(asset.id, previousUrls, targetUrl);
+  } catch (error) {
+    if (failure === null) failure = error;
+  }
+  await refreshLibrary();
+  if (failure !== null) throw failure;
+}
+
 async function requireReadyTables(): Promise<void> {
   if (!state.ready) await loadMediaLibrary();
-  if (!mediaTablesAvailable) {
+  if (!mediaTablesAvailable || !state.ready || state.error) {
     throw new Error("La médiathèque centrale n'est pas disponible sur cet environnement.");
   }
 }
@@ -484,7 +797,14 @@ export type CreateAssetResult = { asset: MediaAsset; duplicate: boolean };
 
 export async function createMediaAsset(
   file: File,
-  options: { title?: string; category?: string; altText?: string; caption?: string; kind?: MediaKind } = {},
+  options: {
+    title?: string;
+    category?: string;
+    altText?: string;
+    caption?: string;
+    kind?: MediaKind;
+    showInPublicGallery?: boolean;
+  } = {},
 ): Promise<CreateAssetResult> {
   const validation = validateMediaFile(file);
   if (!validation.ok) throw new Error(validation.message);
@@ -599,7 +919,20 @@ export async function createMediaAsset(
       }
     }
 
-    await refreshLibrary();
+    if (options.showInPublicGallery) {
+      try {
+        await setMediaPublicGallery([asset.id], true);
+      } catch (error) {
+        await refreshLibrary();
+        throw new Error(
+          "Le fichier a été importé, mais sa sélection publique a échoué. " +
+          (error instanceof Error ? error.message : "Réessayez depuis la bibliothèque."),
+        );
+      }
+    } else {
+      await refreshLibrary();
+    }
+
     const hydrated = getMediaLibraryState().assets.find((item) => item.id === asset.id) ?? {
       ...asset,
       current_version_id: version.id,
@@ -610,7 +943,10 @@ export async function createMediaAsset(
     return { asset: hydrated, duplicate: false };
   }
 
-  // Repli local (tables média absentes)
+  // Repli local (tables média absentes) : aucun retour à une galerie publique globale.
+  if (options.showInPublicGallery) {
+    throw new Error("La sélection publique nécessite les migrations Supabase de la médiathèque.");
+  }
   const snapshot = getStoredData("media_library", EMPTY_SNAPSHOT);
   const existing = hydrateAssets(snapshot.assets ?? [], snapshot.versions ?? []).find(
     (item) => item.status === "active" && item.checksum === checksum,
@@ -645,6 +981,7 @@ export async function createMediaAsset(
     focal_point: "center",
     checksum,
     status: "active",
+    show_in_public_gallery: Boolean(options.showInPublicGallery),
     current_version_id: version.id,
     storage_bucket: MEDIA_BUCKET,
     created_at: now,
@@ -748,7 +1085,13 @@ export async function replaceMediaAssetFile(
   await refreshLibrary();
   const updated = getMediaLibraryState().assets.find((item) => item.id === asset.id);
   if (!updated) throw new Error("Le média mis à jour est introuvable.");
-  return updated;
+  const targetVersion = updated.current;
+  const targetUrl = targetVersion?.public_url || updated.url || publicUrl;
+  if (!targetVersion || !targetUrl) {
+    throw new Error("La nouvelle version du média est introuvable.");
+  }
+  await propagateMediaVersionReferences(updated, targetVersion, targetUrl);
+  return getMediaLibraryState().assets.find((item) => item.id === asset.id) ?? updated;
 }
 
 export async function updateMediaAsset(
@@ -781,6 +1124,52 @@ export async function updateMediaAsset(
   const { error } = await supabase.from("media_assets").update(payload).eq("id", assetId);
   if (error) throw new Error(friendlyError(error, "La mise à jour du média a échoué."));
   await refreshLibrary();
+}
+
+/**
+ * Sélectionne ou retire plusieurs médias de la médiathèque publique.
+ * N'affecte jamais les fichiers, les catégories, les versions ou les usages.
+ */
+export async function setMediaPublicGallery(assetIds: string[], show: boolean): Promise<void> {
+  const ids = Array.from(new Set(assetIds.filter(Boolean)));
+  if (ids.length === 0) return;
+
+  if (!supabase) throw new Error("La médiathèque publique nécessite une connexion à Supabase.");
+  await requireReadyTables();
+
+  const { data, error } = await supabase
+    .from("media_assets")
+    .update({ show_in_public_gallery: show })
+    .eq("status", "active")
+    .in("id", ids)
+    .select("id,show_in_public_gallery");
+  if (error) {
+    if (error.code === "42703" || error.code === "PGRST204") {
+      throw new Error("La migration de sélection publique doit être appliquée dans Supabase.");
+    }
+    throw new Error(
+      friendlyError(
+        error,
+        show
+          ? "L'affichage dans la médiathèque publique n'a pas pu être activé."
+          : "Le retrait de la médiathèque publique n'a pas pu être effectué.",
+      ),
+    );
+  }
+  const confirmed = new Set(
+    (data ?? []).filter((row) => row.show_in_public_gallery === show).map((row) => row.id),
+  );
+  // Mettre à jour l'état local uniquement à partir des lignes confirmées.
+  setState({
+    assets: state.assets.map((asset) =>
+      confirmed.has(asset.id) ? { ...asset, show_in_public_gallery: show } : asset,
+    ),
+  });
+  await refreshLibrary();
+  if (publicGalleryState.ready || publicGalleryState.loading) await loadPublicMediaGallery(true);
+  if (ids.some((id) => !confirmed.has(id))) {
+    throw new Error("Certains médias n'ont pas été modifiés (archivés, introuvables ou accès refusé). Vérifiez la sélection.");
+  }
 }
 
 export async function restoreMediaAssetVersion(assetId: string, versionId: string): Promise<void> {
@@ -835,6 +1224,11 @@ export async function restoreMediaAssetVersion(assetId: string, versionId: strin
     }
   }
   await refreshLibrary();
+  const restored = getMediaLibraryState().assets.find((item) => item.id === assetId) ?? asset;
+  const restoredVersion = restored.versions?.find((item) => item.id === versionId) ?? version;
+  const targetUrl = restoredVersion.public_url || version.public_url;
+  if (!targetUrl) throw new Error("Cette version ne contient pas de fichier disponible.");
+  await propagateMediaVersionReferences(restored, restoredVersion, targetUrl);
 }
 
 export async function setMediaAssetStatus(assetId: string, status: MediaStatus): Promise<void> {

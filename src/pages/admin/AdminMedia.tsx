@@ -13,6 +13,8 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileText,
   FolderOpen,
   History,
@@ -37,6 +39,7 @@ import {
   replaceMediaAssetFile,
   restoreMediaAssetVersion,
   setMediaAssetStatus,
+  setMediaPublicGallery,
   updateMediaAsset,
   useMediaLibraryState,
   validateMediaFile,
@@ -61,22 +64,31 @@ import {
   type UnderlineTab,
 } from "./ui";
 
-type MediaTab = "all" | "used" | "unused" | "archives";
+type MediaTab = "all" | "public" | "used" | "unused" | "archives";
 type ViewMode = "grid" | "list";
 
 const PAGE_LABELS: Record<string, string> = {
   accueil: "Accueil",
-  organisation: "Organisation & missions",
+  organisation: "Organisation",
+  genese: "Genèse et évolution",
+  missions: "Missions et objectifs",
+  organigramme: "Organigramme",
   infrastructures: "Infrastructures",
   formations: "Formations",
   recherche: "Recherche & CRD",
+  publications: "Publications",
   cooperation: "Coopération",
   actualites: "Actualités",
   concours: "Concours",
   mediatheque: "Médiathèque",
-  documents: "Documents & PDF",
   contact: "Contact",
-  pages: "Pages complémentaires",
+  forum: "Forum",
+  "mentions-legales": "Mentions légales",
+  confidentialite: "Politique de confidentialité",
+  "page-404": "Page introuvable",
+  site: "Site & navigation",
+  documents: "Documents",
+  pages: "Pages annexes",
 };
 
 const KIND_LABELS: Record<MediaKind, string> = {
@@ -197,6 +209,8 @@ function ImportZone({
   onBrowse,
   inputRef,
   onFilesSelected,
+  showInPublicGallery,
+  onShowInPublicGalleryChange,
 }: {
   importing: { active: boolean; total: number; done: number; current: string };
   dragActive: boolean;
@@ -207,6 +221,8 @@ function ImportZone({
   onBrowse: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
   onFilesSelected: (files: FileList | null) => void;
+  showInPublicGallery: boolean;
+  onShowInPublicGalleryChange: (value: boolean) => void;
 }) {
   const helpId = useId();
   const percent = importing.total > 0 ? Math.round((importing.done / importing.total) * 100) : 0;
@@ -266,6 +282,21 @@ function ImportZone({
           </Button>
           <span className="text-[12px] text-ink-400">ou glisser-déposer</span>
         </div>
+        <label className="mt-3 inline-flex max-w-lg cursor-pointer items-start gap-2 rounded-md border border-[#e5e8ee] bg-[#fafbfc] px-3 py-2 text-left text-[12.5px] text-ink-600">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#1739aa]"
+            checked={showInPublicGallery}
+            disabled={importing.active}
+            onChange={(event) => onShowInPublicGalleryChange(event.target.checked)}
+          />
+          <span>
+            <span className="font-medium text-ink-800">Afficher les fichiers importés dans la médiathèque publique</span>
+            <span className="mt-0.5 block text-[12px] text-ink-500">
+              Désactivé par défaut. Les doublons déjà présents ne sont pas modifiés.
+            </span>
+          </span>
+        </label>
         <input
           ref={inputRef}
           type="file"
@@ -309,6 +340,7 @@ function AssetDetailModal({
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState<MediaVersion | null>(null);
   const [restoreBusy, setRestoreBusy] = useState(false);
+  const [galleryBusy, setGalleryBusy] = useState(false);
   const replaceInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -369,7 +401,7 @@ function AssetDetailModal({
     setReplaceBusy(true);
     try {
       await replaceMediaAssetFile(asset.id, file, { changeNote: "Remplacement depuis la fiche média" });
-      onNotice("Nouvelle version enregistrée. Les emplacements qui utilisent ce média affichent désormais la nouvelle version.");
+      onNotice("Nouvelle version enregistrée. Les contenus et emplacements qui utilisent ce média affichent désormais la nouvelle version.");
     } catch (err) {
       onError(err instanceof Error ? err.message : "Le remplacement du fichier a échoué.");
     } finally {
@@ -410,12 +442,34 @@ function AssetDetailModal({
     try {
       await restoreMediaAssetVersion(asset.id, restoreTarget.id);
       setRestoreTarget(null);
-      onNotice(`Version ${restoreTarget.version_number} rétablie. Les emplacements utilisant ce média ont été mis à jour.`);
+      onNotice(`Version ${restoreTarget.version_number} rétablie. Les contenus et emplacements utilisant ce média ont été mis à jour.`);
     } catch (err) {
       setRestoreTarget(null);
       onError(err instanceof Error ? err.message : "Le rétablissement de la version a échoué.");
     } finally {
       setRestoreBusy(false);
+    }
+  };
+
+  const handleGalleryToggle = async () => {
+    if (galleryBusy || asset.status !== "active") return;
+    const next = !asset.show_in_public_gallery;
+    setGalleryBusy(true);
+    try {
+      await setMediaPublicGallery([asset.id], next);
+      onNotice(
+        next
+          ? "Média affiché dans la médiathèque publique."
+          : "Média retiré de la médiathèque publique. Ses autres utilisations ne sont pas modifiées.",
+      );
+    } catch (err) {
+      onError(
+        err instanceof Error
+          ? err.message
+          : "La modification de l'affichage dans la médiathèque publique a échoué.",
+      );
+    } finally {
+      setGalleryBusy(false);
     }
   };
 
@@ -429,6 +483,18 @@ function AssetDetailModal({
         size="xl"
         footer={
           <>
+            {asset.status === "active" && (
+              <Button
+                variant={asset.show_in_public_gallery ? "secondary" : "primary"}
+                icon={asset.show_in_public_gallery ? <EyeOff /> : <Eye />}
+                loading={galleryBusy}
+                onClick={() => void handleGalleryToggle()}
+              >
+                {asset.show_in_public_gallery
+                  ? "Retirer de la médiathèque publique"
+                  : "Afficher dans la médiathèque publique"}
+              </Button>
+            )}
             {!referenced && usages.length === 0 && (
               <Button variant="danger" icon={<Trash2 />} onClick={() => setConfirmDelete(true)}>
                 Supprimer définitivement
@@ -463,6 +529,12 @@ function AssetDetailModal({
                 <Badge tone="green">Utilisé</Badge>
               ) : (
                 <Badge tone="neutral">Non utilisé</Badge>
+              )}
+              {asset.status === "active" && asset.show_in_public_gallery && (
+                <Badge tone="blue">Médiathèque publique</Badge>
+              )}
+              {asset.status === "archived" && asset.show_in_public_gallery && (
+                <Badge tone="neutral">Archivé — non affiché</Badge>
               )}
               <Badge tone="blue">{KIND_LABELS[asset.kind] || "Fichier"}</Badge>
               {asset.url && (asset.kind === "photo" || asset.kind === "presse" || asset.kind === "document") && (
@@ -499,8 +571,8 @@ function AssetDetailModal({
             <div>
               <h3 className="text-[13px] font-semibold text-ink-800">Remplacer le fichier</h3>
               <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink-500">
-                Une nouvelle version est créée et l'ancienne reste consultable dans l'historique. L'adresse du média
-                reste inchangée.
+                Une nouvelle version est créée et l'ancienne reste consultable dans l'historique. Sa nouvelle adresse
+                est propagée automatiquement dans les contenus et les emplacements qui utilisent ce média.
               </p>
               <Button
                 size="sm"
@@ -734,6 +806,9 @@ export default function AdminMedia() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [bulkSelection, setBulkSelection] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [importToPublicGallery, setImportToPublicGallery] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -752,6 +827,10 @@ export default function AdminMedia() {
     setPage(1);
   }, [tab, query, kindFilter, categoryFilter, pageFilter, periodFilter, sort, view]);
 
+  useEffect(() => {
+    setBulkSelection([]);
+  }, [tab, query, kindFilter, categoryFilter, pageFilter, periodFilter]);
+
   const showNotice = (message: string) => {
     setNotice(message);
     setError(null);
@@ -765,6 +844,7 @@ export default function AdminMedia() {
   const activeAssets = useMemo(() => library.assets.filter((asset) => asset.status === "active"), [library.assets]);
   const archivedAssets = useMemo(() => library.assets.filter((asset) => asset.status === "archived"), [library.assets]);
   const usedCount = useMemo(() => activeAssets.filter((asset) => isUsed(library, asset.id)).length, [activeAssets, library]);
+  const publicCount = useMemo(() => activeAssets.filter((asset) => asset.show_in_public_gallery).length, [activeAssets]);
 
   const categories = useMemo(() => {
     const values = new Set<string>();
@@ -792,6 +872,7 @@ export default function AdminMedia() {
     const usageCount = (asset: MediaAsset) => library.usages.filter((usage) => usage.asset_id === asset.id).length;
 
     const list = source.filter((asset) => {
+      if (tab === "public" && !asset.show_in_public_gallery) return false;
       if (tab === "used" && !isUsed(library, asset.id)) return false;
       if (tab === "unused" && isUsed(library, asset.id)) return false;
       if (kindFilter !== "all" && asset.kind !== kindFilter) return false;
@@ -851,6 +932,7 @@ export default function AdminMedia() {
       return;
     }
 
+    const showImportedInPublicGallery = importToPublicGallery;
     setImporting({ active: true, total: valid.length, done: 0, current: valid[0].name });
     let imported = 0;
     let duplicates = 0;
@@ -859,7 +941,10 @@ export default function AdminMedia() {
       const file = valid[index];
       setImporting({ active: true, total: valid.length, done: index, current: file.name });
       try {
-        const result = await createMediaAsset(file, { category: "editorial" });
+        const result = await createMediaAsset(file, {
+          category: "editorial",
+          showInPublicGallery: showImportedInPublicGallery,
+        });
         if (result.duplicate) duplicates += 1;
         else imported += 1;
       } catch (err) {
@@ -868,17 +953,23 @@ export default function AdminMedia() {
       setImporting({ active: true, total: valid.length, done: index + 1, current: file.name });
     }
     setImporting({ active: false, total: 0, done: 0, current: "" });
+    setImportToPublicGallery(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
 
-    if (failures.length > 0) {
-      setError(`Import incomplet : ${failures.join(" · ")}`);
-    }
     if (imported > 0 || duplicates > 0) {
       const parts: string[] = [];
-      if (imported > 0) parts.push(`${imported} fichier${imported > 1 ? "s ajoutés" : " ajouté"}`);
+      if (imported > 0) {
+        parts.push(`${imported} fichier${imported > 1 ? "s ajoutés" : " ajouté"} à la médiathèque`);
+        if (showImportedInPublicGallery) {
+          parts.push(`${imported} affiché${imported > 1 ? "s" : ""} dans la médiathèque publique`);
+        }
+      }
       if (duplicates > 0) parts.push(`${duplicates} déjà présent${duplicates > 1 ? "s" : ""}`);
-      showNotice(`${parts.join(" · ")} à la médiathèque.`);
+      showNotice(`${parts.join(" · ")}.`);
     }
+    // Ne pas effacer les erreurs des fichiers refusés lors d'un import partiel.
+    const issues = [...rejected, ...failures];
+    if (issues.length > 0) setError(`Import incomplet : ${issues.join(" · ")}`);
   };
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
@@ -897,8 +988,55 @@ export default function AdminMedia() {
     setSort("recent");
   };
 
+  const toggleBulkSelection = (assetId: string) => {
+    setBulkSelection((current) =>
+      current.includes(assetId) ? current.filter((id) => id !== assetId) : [...current, assetId],
+    );
+  };
+
+  const handleBulkGallery = async (show: boolean) => {
+    if (bulkBusy) return;
+    const targets = library.assets.filter(
+      (asset) => bulkSelection.includes(asset.id) && asset.status === "active",
+    );
+    if (targets.length === 0) {
+      setBulkSelection([]);
+      return;
+    }
+    setBulkBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await setMediaPublicGallery(
+        targets.map((asset) => asset.id),
+        show,
+      );
+      const count = targets.length;
+      const verb = show
+        ? count > 1
+          ? "affichés"
+          : "affiché"
+        : count > 1
+          ? "retirés"
+          : "retiré";
+      showNotice(
+        `${count} média${count > 1 ? "s" : ""} ${verb} ${show ? "dans" : "de"} la médiathèque publique.`,
+      );
+      setBulkSelection([]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "La mise à jour de la médiathèque publique a échoué.",
+      );
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const filterTabs: UnderlineTab<MediaTab>[] = [
     { id: "all", label: "Tous", count: activeAssets.length, icon: FolderOpen },
+    { id: "public", label: "Médiathèque publique", count: publicCount, icon: Eye },
     { id: "used", label: "Utilisés", count: usedCount },
     { id: "unused", label: "Inutilisés", count: activeAssets.length - usedCount },
     { id: "archives", label: "Archives & historique", count: archivedAssets.length, icon: Archive },
@@ -935,6 +1073,8 @@ export default function AdminMedia() {
         }}
         inputRef={fileInputRef}
         onFilesSelected={(files) => void importFiles(files)}
+        showInPublicGallery={importToPublicGallery}
+        onShowInPublicGalleryChange={setImportToPublicGallery}
       />
 
       <section className="adm-panel overflow-hidden" aria-labelledby="media-list-title">
@@ -945,7 +1085,8 @@ export default function AdminMedia() {
             </h2>
             <p className="mt-0.5 text-[12.5px] text-ink-500">
               {activeAssets.length} média{activeAssets.length > 1 ? "s" : ""} actif{activeAssets.length > 1 ? "s" : ""} ·{" "}
-              {usedCount} utilisé{usedCount > 1 ? "s" : ""} sur le site
+              {usedCount} utilisé{usedCount > 1 ? "s" : ""} sur le site · {publicCount} affiché
+              {publicCount > 1 ? "s" : ""} dans la médiathèque publique
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1056,6 +1197,40 @@ export default function AdminMedia() {
           </div>
         </div>
 
+        {bulkSelection.length > 0 && (
+          <div
+            className="flex flex-wrap items-center gap-2 border-b border-[#e5e8ee] bg-[#f6f8ff] px-4 py-3 sm:px-5"
+            role="region"
+            aria-label="Actions sur la sélection de médias"
+          >
+            <span className="text-[12.5px] font-medium text-ink-700">
+              {bulkSelection.length} média{bulkSelection.length > 1 ? "s" : ""} sélectionné
+              {bulkSelection.length > 1 ? "s" : ""}
+            </span>
+            <Button
+              size="sm"
+              variant="primary"
+              icon={<Eye />}
+              loading={bulkBusy}
+              onClick={() => void handleBulkGallery(true)}
+            >
+              Afficher dans la médiathèque publique
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<EyeOff />}
+              loading={bulkBusy}
+              onClick={() => void handleBulkGallery(false)}
+            >
+              Retirer de la médiathèque publique
+            </Button>
+            <Button size="sm" variant="ghost" disabled={bulkBusy} onClick={() => setBulkSelection([])}>
+              Annuler la sélection
+            </Button>
+          </div>
+        )}
+
         {!library.ready && library.loading ? (
           <div className="px-4 py-10 text-center text-[13px] text-ink-500" role="status">
             Chargement de la médiathèque…
@@ -1076,23 +1251,49 @@ export default function AdminMedia() {
             description="Ajoutez un premier fichier avec la zone ci-dessus pour le retrouver ici et l'utiliser dans les pages du site."
           />
         ) : filtered.length === 0 ? (
-          <EmptyState
-            compact
-            icon={Search}
-            title="Aucun média ne correspond"
-            description="Modifiez votre recherche ou réinitialisez les filtres pour afficher tous les médias."
-            action={
-              <Button size="sm" variant="secondary" onClick={resetFilters}>
-                Réinitialiser les filtres
-              </Button>
-            }
-          />
+          tab === "public" && publicCount === 0 ? (
+            <EmptyState
+              compact
+              icon={Eye}
+              title="Aucun média sélectionné pour la médiathèque publique"
+              description="Ouvrez un média ou utilisez les cases de sélection, puis choisissez « Afficher dans la médiathèque publique »."
+              action={
+                <Button size="sm" variant="secondary" onClick={() => setTab("all")}>
+                  Voir tous les médias
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              compact
+              icon={Search}
+              title="Aucun média ne correspond"
+              description="Modifiez votre recherche ou réinitialisez les filtres pour afficher les médias."
+              action={
+                <Button size="sm" variant="secondary" onClick={resetFilters}>
+                  Réinitialiser les filtres
+                </Button>
+              }
+            />
+          )
         ) : view === "grid" ? (
           <ul className="grid grid-cols-1 gap-px border-t border-[#e5e8ee] bg-[#e5e8ee] sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {pageItems.map((asset) => {
               const usages = getAssetUsages(library, asset.id);
               return (
-                <li key={asset.id} className="flex flex-col bg-white">
+                <li key={asset.id} className="relative flex flex-col bg-white">
+                  {asset.status === "active" && (
+                    <label className="absolute left-2 top-2 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#e5e8ee] bg-white shadow-sm">
+                      <input
+                        type="checkbox"
+                        aria-label={`Sélectionner ${asset.title}`}
+                        checked={bulkSelection.includes(asset.id)}
+                        disabled={bulkBusy}
+                        onChange={() => toggleBulkSelection(asset.id)}
+                        className="h-4 w-4 accent-[#1739aa]"
+                      />
+                    </label>
+                  )}
                   <button
                     type="button"
                     onClick={() => setSelectedId(asset.id)}
@@ -1115,6 +1316,9 @@ export default function AdminMedia() {
                           <Badge tone="neutral">Non utilisé</Badge>
                         )}
                       </div>
+                      {asset.status === "active" && asset.show_in_public_gallery && (
+                        <div className="mt-1"><Badge tone="blue">Médiathèque publique</Badge></div>
+                      )}
                       <p className="mt-0.5 truncate text-[12px] text-ink-500" title={assetMeta(asset)}>
                         {assetMeta(asset)}
                       </p>
@@ -1135,6 +1339,16 @@ export default function AdminMedia() {
               const usages = getAssetUsages(library, asset.id);
               return (
                 <li key={asset.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 transition-colors hover:bg-[#fafbfc] sm:px-5">
+                  {asset.status === "active" && (
+                    <input
+                      type="checkbox"
+                      aria-label={`Sélectionner ${asset.title}`}
+                      checked={bulkSelection.includes(asset.id)}
+                      disabled={bulkBusy}
+                      onChange={() => toggleBulkSelection(asset.id)}
+                      className="h-4 w-4 shrink-0 accent-[#1739aa]"
+                    />
+                  )}
                   <div className="h-12 w-16 shrink-0 overflow-hidden rounded border border-[#e5e8ee] bg-[#f6f7f9]">
                     <PageThumb asset={asset} />
                   </div>
@@ -1147,6 +1361,9 @@ export default function AdminMedia() {
                         <Badge tone="green">Utilisé</Badge>
                       ) : (
                         <Badge tone="neutral">Non utilisé</Badge>
+                      )}
+                      {asset.status === "active" && asset.show_in_public_gallery && (
+                        <Badge tone="blue">Médiathèque publique</Badge>
                       )}
                     </div>
                     <p className="mt-0.5 truncate text-[12px] text-ink-500">

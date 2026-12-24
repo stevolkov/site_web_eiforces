@@ -24,14 +24,14 @@ export default function GlobalReach() {
         <div className="pb-10 mb-12 border-b border-blue-100 flex flex-col items-center text-center md:flex-row md:items-end md:text-left justify-between gap-6">
           <div>
             <span className="text-xs font-mono text-blue-600 uppercase tracking-widest font-bold">
-              RAYONNEMENT CONTINENTAL & DIRECTION
+              {texts.home_reach_eyebrow || "RAYONNEMENT CONTINENTAL & DIRECTION"}
             </span>
             <h2 className="font-display text-2xl sm:text-3xl lg:text-5xl font-bold text-black mt-2 tracking-tight">
-              Une empreinte internationale affirmée
+              {texts.home_reach_title || "Une empreinte internationale affirmée"}
             </h2>
           </div>
           <div className="text-sm font-mono text-black/60 uppercase">
-            Partenariats Stratégiques · CEEAC · UA · ONU
+            {texts.home_reach_subtitle || "Partenariats Stratégiques · CEEAC · UA · ONU"}
           </div>
         </div>
 
@@ -49,7 +49,7 @@ export default function GlobalReach() {
 
               <div>
                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 block">
-                  DIRECTION GÉNÉRALE
+                  {texts.home_reach_dg_label || "DIRECTION GÉNÉRALE"}
                 </span>
                 <h3 className="font-display text-xl font-bold text-black mt-1">
                   {dgName}
@@ -58,7 +58,7 @@ export default function GlobalReach() {
                   {dgRole}
                 </p>
                 <p className="text-xs text-black/70 mt-3 leading-relaxed">
-                  "L'EIFORCES s'attache à promouvoir une doctrine africaine commune des opérations de paix."
+                  "{texts.home_reach_dg_quote || "L'EIFORCES s'attache à promouvoir une doctrine africaine commune des opérations de paix."}"
                 </p>
               </div>
             </div>
@@ -70,7 +70,7 @@ export default function GlobalReach() {
                   <CountUp value={trained.value} suffix={trained.suffix} />
                 </div>
                 <div className="text-xs font-mono text-black/60 uppercase tracking-wider mt-1">
-                  Stagiaires Diplômés
+                  {texts.home_reach_trained_label || "Stagiaires Diplômés"}
                 </div>
               </div>
 
@@ -79,7 +79,7 @@ export default function GlobalReach() {
                   <CountUp value={countries.value} suffix={countries.suffix} />
                 </div>
                 <div className="text-xs font-mono text-black/60 uppercase tracking-wider mt-1">
-                  États Membres & Partenaires
+                  {texts.home_reach_countries_label || "États Membres & Partenaires"}
                 </div>
               </div>
             </div>
@@ -89,11 +89,11 @@ export default function GlobalReach() {
           <div className="lg:col-span-7">
             <div className="flex items-center gap-2 text-xs font-mono text-blue-600 uppercase font-bold tracking-wider mb-4">
               <BookOpen className="w-4 h-4 text-blue-600" />
-              <span>Centre de Recherche et de Documentation (CRD)</span>
+              <span>{texts.home_reach_crd_eyebrow || "Centre de Recherche et de Documentation (CRD)"}</span>
             </div>
 
             <h3 className="font-display text-2xl font-bold text-black">
-              Travaux académiques & Publications stratégiques
+              {texts.home_reach_crd_title || "Travaux académiques & Publications stratégiques"}
             </h3>
 
             <div className="mt-6 divide-y divide-blue-100 border-t border-b border-blue-100">
@@ -119,7 +119,7 @@ export default function GlobalReach() {
                     to="/publications"
                     className="shrink-0 text-xs font-bold text-black/60 group-hover:text-blue-700 uppercase tracking-wider underline"
                   >
-                    Consulter →
+                    {texts.home_reach_crd_cta || "Consulter →"}
                   </Link>
                 </motion.div>
               ))}
@@ -128,10 +128,10 @@ export default function GlobalReach() {
             <div className="mt-6 flex justify-between items-center text-xs font-mono text-black/70">
               <span className="flex items-center gap-1.5">
                 <Globe2 className="w-4 h-4 text-blue-600" />
-                Coopération multilatérale de défense & sécurité
+                {texts.home_reach_crd_footer || "Coopération multilatérale de défense & sécurité"}
               </span>
               <Link to="/recherche" className="font-bold text-blue-700 hover:underline uppercase">
-                Accéder au portail du CRD →
+                {texts.home_reach_crd_link || "Accéder au portail du CRD →"}
               </Link>
             </div>
           </div>

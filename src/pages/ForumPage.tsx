@@ -7,7 +7,7 @@ export default function ForumPage() {
   return (
     <>
       <PageTitle
-        eyebrow="Communauté"
+        eyebrow={texts.forum_page_eyebrow || "Communauté"}
         title={texts.forum_page_title || "Forum EIFORCES"}
         subtitle={texts.forum_page_subtitle || "Espace d'échange entre anciens auditeurs, chercheurs et personnels."}
       />
@@ -17,14 +17,14 @@ export default function ForumPage() {
             <MessageSquare className="w-8 h-8" />
           </div>
           <h2 className="font-display font-bold text-2xl text-ink-900 mt-4">
-            Le forum sera bientôt rouvert
+            {texts.forum_page_heading || "Le forum sera bientôt rouvert"}
           </h2>
           <p className="text-ink-600 mt-2">
             {texts.forum_page_body ||
               "Le forum EIFORCES est en cours de préparation. Il permettra aux anciens stagiaires, formateurs et chercheurs d'échanger sur les pratiques professionnelles et les enjeux de sécurité en Afrique."}
           </p>
           <a href="/contact" className="btn-primary inline-flex mt-6">
-            <LogIn className="w-4 h-4" /> Demander un accès
+            <LogIn className="w-4 h-4" /> {texts.forum_cta_label || "Demander un accès"}
           </a>
         </div>
       </section>

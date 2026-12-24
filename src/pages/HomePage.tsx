@@ -155,7 +155,7 @@ export default function HomePage() {
                     to="/publications"
                     className="shrink-0 text-xs font-bold text-blue-400 group-hover:text-blue-600 uppercase tracking-wider hover:underline transition"
                   >
-                    Consulter
+                    {texts.home_crd_item_cta || "Consulter"}
                   </Link>
                 </motion.div>
               ))}

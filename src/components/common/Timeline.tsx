@@ -8,10 +8,11 @@ export default function Timeline() {
     <section className="sec-pad">
       <div className="container-12">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="pill">Genèse & évolution</span>
+          <span className="pill">{texts.genese_timeline_eyebrow || "Genèse & évolution"}</span>
           <h2 className="heading mt-3">{texts.genese_timeline_title || "Les grandes étapes"}</h2>
           <p className="sub mt-3 mx-auto">
-            Dix-sept années au service de la paix et de la sécurité sur le continent africain.
+            {texts.genese_timeline_description ||
+              "Dix-sept années au service de la paix et de la sécurité sur le continent africain."}
           </p>
         </div>
 

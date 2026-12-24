@@ -3,13 +3,14 @@ import { Image as ImageIcon, Video, FileText, Newspaper, LayoutGrid } from "luci
 import PageTitle from "../components/layout/PageTitle";
 import { useTextsStore } from "../content/store";
 import {
-  loadMediaLibrary,
-  useMediaLibraryState,
-  type MediaAsset,
+  filterPublicMediaAssets,
+  loadPublicMediaGallery,
+  usePublicMediaGalleryState,
+  type PublicMediaFilter,
 } from "../content/mediaLibrary";
 import { sanitizeMediaUrl } from "../security/url";
 
-type MediaFilter = "all" | "photo" | "video" | "document" | "presse";
+type MediaFilter = PublicMediaFilter;
 
 const FILTERS: { value: MediaFilter; icon: typeof ImageIcon; label: string }[] = [
   { value: "all", icon: LayoutGrid, label: "Tous les médias" },
@@ -26,13 +27,18 @@ type PublicMediaItem = {
   src: string;
   date?: string;
   alt: string;
+  mimeType?: string | null;
 };
 
 function PublicMediaCard({ item, index }: { item: PublicMediaItem; index: number }) {
   const [failed, setFailed] = useState(false);
   const safeSrc = sanitizeMediaUrl(item.src);
 
-  if (failed || !safeSrc) return null;
+  if (!safeSrc) return null;
+  const isVideo = item.type === "video";
+  const isDocument = item.type === "document" || item.mimeType === "application/pdf";
+  const showImage = !isVideo && !isDocument && !failed;
+  const Icon = isVideo ? Video : isDocument ? FileText : ImageIcon;
 
   return (
     <a
@@ -40,14 +46,21 @@ function PublicMediaCard({ item, index }: { item: PublicMediaItem; index: number
       href={safeSrc}
       target="_blank"
       rel="noopener noreferrer"
-      className="group relative aspect-[4/3] rounded overflow-hidden border border-ink-200"
+      className="group relative aspect-[4/3] rounded overflow-hidden border border-ink-200 bg-ink-100"
     >
-      <img
-        src={safeSrc}
-        alt={item.alt || item.title || ""}
-        onError={() => setFailed(true)}
-        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-      />
+      {showImage ? (
+        <img
+          src={safeSrc}
+          alt={item.alt || item.title || ""}
+          onError={() => setFailed(true)}
+          loading="lazy"
+          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center text-primary-800">
+          <Icon className="h-12 w-12" aria-hidden="true" />
+        </div>
+      )}
       <div className="absolute inset-0 bg-gradient-to-t from-primary-900/80 via-primary-900/0 to-transparent opacity-90" />
       <div className="absolute bottom-3 left-3 right-3 text-white">
         {item.date && <div className="text-xs opacity-80">{item.date}</div>}
@@ -59,38 +72,34 @@ function PublicMediaCard({ item, index }: { item: PublicMediaItem; index: number
 
 export default function MediathequePage() {
   const { texts } = useTextsStore();
-  const library = useMediaLibraryState();
+  const gallery = usePublicMediaGalleryState();
   const [filter, setFilter] = useState<MediaFilter>("all");
 
   useEffect(() => {
-    void loadMediaLibrary();
+    void loadPublicMediaGallery(true);
+    const refresh = () => { void loadPublicMediaGallery(); };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
   }, []);
 
-  const items = useMemo(() => {
-    const central = library.assets
-      .filter((asset) => asset.status === "active")
-      .map((asset: MediaAsset) => ({
-        id: asset.id,
-        title: asset.title,
-        type: asset.kind,
-        src: asset.url || asset.current?.public_url || "",
-        date: new Date(asset.created_at).toLocaleDateString("fr-FR", {
-          day: "2-digit",
-          month: "long",
-          year: "numeric",
-        }),
-        alt: asset.alt_text || asset.title,
-      }));
-    return central.filter((item) => {
-      if (!sanitizeMediaUrl(item.src)) return false;
-      return filter === "all" || item.type === filter;
-    });
-  }, [filter, library.assets]);
+  const items = useMemo(() => filterPublicMediaAssets(gallery.assets, filter).map((asset) => ({
+    id: asset.id,
+    title: asset.title,
+    type: asset.kind,
+    src: asset.url || asset.current?.public_url || "",
+    date: new Date(asset.created_at).toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    }),
+    alt: asset.alt_text || asset.title,
+    mimeType: asset.current?.mime_type,
+  })), [filter, gallery.assets]);
 
   return (
     <>
       <PageTitle
-        eyebrow="Médiathèque"
+        eyebrow={texts.mediatheque_page_eyebrow || "Médiathèque"}
         title={texts.mediatheque_page_title || "Médiathèque de l'EIFORCES"}
         subtitle={
           texts.mediatheque_page_subtitle ||
@@ -126,14 +135,22 @@ export default function MediathequePage() {
             {texts.mediatheque_gallery_title || "Galerie photos"}
           </h2>
 
-          {items.length === 0 ? (
+          {!gallery.ready && gallery.loading ? (
+            <p className="text-sm text-ink-500 py-8" role="status">
+              Chargement de la médiathèque…
+            </p>
+          ) : gallery.error ? (
+            <p className="text-sm text-ink-500 py-8" role="alert">
+              {gallery.error}
+            </p>
+          ) : items.length === 0 ? (
             <p className="text-sm text-ink-500 py-8">
               {texts.mediatheque_gallery_empty || "Aucun média publié pour le moment."}
             </p>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4">
               {items.map((item, i) => (
-                <PublicMediaCard key={item.id || `${item.title}-${i}`} item={item} index={i} />
+                <PublicMediaCard key={`${item.id || item.title}-${item.src}`} item={item} index={i} />
               ))}
             </div>
           )}

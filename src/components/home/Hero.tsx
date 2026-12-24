@@ -5,28 +5,15 @@ import { ArrowRight, GraduationCap, ShieldCheck, Award, Globe2 } from "lucide-re
 import { sanitizeMediaUrl } from "../../security/url";
 import { EDITORIAL_IMAGES } from "../../content/siteImages";
 
-const ACCREDITATION_ICONS = [ShieldCheck, Globe2, Award];
+const FIXED_ACCREDITATIONS = [
+  { icon: ShieldCheck, title: "CEEAC", desc: "Centre d'Excellence Régional" },
+  { icon: Globe2, title: "Union Africaine", desc: "Pôle d'Excellence FAP" },
+  { icon: Award, title: "ONU", desc: "Certification Standard ITS" },
+];
 
 export default function Hero() {
   const { texts } = useTextsStore();
   const { stats } = useStatsStore();
-  const accreditations = [
-    {
-      icon: ACCREDITATION_ICONS[0],
-      title: texts.hero_acc_1_title || "CEEAC",
-      desc: texts.hero_acc_1_desc || "Centre d'Excellence Régional",
-    },
-    {
-      icon: ACCREDITATION_ICONS[1],
-      title: texts.hero_acc_2_title || "Union Africaine",
-      desc: texts.hero_acc_2_desc || "Pôle d'Excellence FAP",
-    },
-    {
-      icon: ACCREDITATION_ICONS[2],
-      title: texts.hero_acc_3_title || "ONU",
-      desc: texts.hero_acc_3_desc || "Certification Standard ITS",
-    },
-  ];
   const heroImage = sanitizeMediaUrl(texts.hero_image, EDITORIAL_IMAGES.gouvernanceTribune);
 
   return (
@@ -39,12 +26,12 @@ export default function Hero() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-6 sm:pb-8 mb-8 sm:mb-12 border-b border-blue-100 text-xs font-mono tracking-widest text-blue-600 uppercase">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <span className="inline-block w-2 h-2 rounded bg-blue-600 animate-pulse" />
-            <span className="text-black font-bold">{texts.hero_eyebrow_1 || "République du Cameroun"}</span>
+            <span className="text-black font-bold">République du Cameroun</span>
             <span className="text-black/30 hidden sm:inline" aria-hidden="true">•</span>
-            <span className="text-black">{texts.hero_eyebrow_2 || "Siège & Campus d'Awaé"}</span>
+            <span className="text-black">Siège &amp; Campus d&apos;Awaé</span>
           </div>
           <div className="hidden md:block text-black/60 font-medium">
-            {texts.hero_eyebrow_3 || "Établissement Inter-États d'Enseignement Supérieur"}
+            Établissement Inter-États d&apos;Enseignement Supérieur
           </div>
         </div>
 
@@ -58,9 +45,9 @@ export default function Hero() {
             className="lg:col-span-7"
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md bg-blue-50 border border-blue-100 text-xs text-blue-800 font-medium mb-6">
-              <span className="font-bold">{texts.hero_badge_title || "17 ANS D'EXCELLENCE"}</span>
+              <span className="font-bold">17 ANS D&apos;EXCELLENCE</span>
               <span className="text-blue-300">|</span>
-              <span>{texts.hero_badge_sub || "Fondée en 2008"}</span>
+              <span>Fondée en 2008</span>
             </div>
 
             <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] text-black">
@@ -77,7 +64,7 @@ export default function Hero() {
                 to="/formations"
                 className="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-5 sm:px-7 py-3 sm:py-3.5 text-sm font-semibold tracking-wide shadow-md transition-all text-center"
               >
-                <GraduationCap className="w-5 h-5 mr-2" /> {texts.hero_cta_primary || "Découvrir nos formations"}
+                <GraduationCap className="w-5 h-5 mr-2" /> Découvrir nos formations
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Link>
 
@@ -85,7 +72,7 @@ export default function Hero() {
                 to="/organisation"
                 className="btn border rounded-md border-blue-200 hover:border-blue-600 text-blue-600 bg-white hover:bg-blue-50 px-5 sm:px-6 py-3 sm:py-3.5 text-sm font-medium transition text-center"
               >
-                {texts.hero_cta_secondary || "Organisation & Mandat"}
+                Organisation &amp; Mandat
               </Link>
             </div>
           </motion.div>
@@ -117,7 +104,7 @@ export default function Hero() {
 
             {/* Accreditations Cards Strip */}
             <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
-              {accreditations.map((acc) => (
+              {FIXED_ACCREDITATIONS.map((acc) => (
                 <div key={acc.title} className="p-3 bg-white border border-blue-100 rounded-md text-center shadow-sm">
                   <acc.icon className="w-5 h-5 text-blue-600 mx-auto mb-1.5" />
                   <div className="text-xs font-bold text-black">{acc.title}</div>

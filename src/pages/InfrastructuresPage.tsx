@@ -14,9 +14,12 @@ export default function InfrastructuresPage() {
   return (
     <>
       <PageTitle
-        eyebrow="Campus d'Awaé"
-        title="Ressources infrastructurelles"
-        subtitle="~42 hectares dédiés à la formation, à 50 km au sud-ouest de Yaoundé dans la Mefou-Afamba."
+        eyebrow={texts.infra_page_eyebrow || "Campus d'Awaé"}
+        title={texts.infra_page_title || "Ressources infrastructurelles"}
+        subtitle={
+          texts.infra_page_subtitle ||
+          "~42 hectares dédiés à la formation, à 50 km au sud-ouest de Yaoundé dans la Mefou-Afamba."
+        }
       />
 
       <section className="sec-pad">
@@ -40,16 +43,17 @@ export default function InfrastructuresPage() {
             <div className="lg:col-span-5">
               <img
                 src={infraImage}
-                alt="Campus EIFORCES Awaé"
+                alt={texts.infra_image_alt || "Campus EIFORCES Awaé"}
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="lg:col-span-7 p-8">
-              <h3 className="font-display font-bold text-2xl text-ink-900">Un campus pensé pour l'opérationnel</h3>
+              <h3 className="font-display font-bold text-2xl text-ink-900">
+                {texts.infra_campus_title || "Un campus pensé pour l'opérationnel"}
+              </h3>
               <p className="mt-3 text-ink-600">
-                Le campus d'Awaé couvre environ 42 hectares au cœur de la subdivision d'Awaé, département
-                de la Mefou-Afamba. Il accueille chaque année plusieurs promotions simultanées :
-                enseignement supérieur, fondamental et thématique.
+                {texts.infra_campus_text ||
+                  "Le campus d'Awaé couvre environ 42 hectares au cœur de la subdivision d'Awaé, département de la Mefou-Afamba. Il accueille chaque année plusieurs promotions simultanées : enseignement supérieur, fondamental et thématique."}
               </p>
               <ul className="mt-6 grid sm:grid-cols-2 gap-3 text-sm text-ink-700">
                 {infra.map((i: any) => {

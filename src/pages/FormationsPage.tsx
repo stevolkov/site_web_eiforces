@@ -11,6 +11,7 @@ import {
   useDocumentsStore,
   useTextsStore,
 } from "../content/store";
+import { formatPdfSize, usePublishedDocuments } from "../content/documentsStore";
 import { sanitizeExternalUrl } from "../security/url";
 
 type Tab = "superieur" | "fondamental" | "thematique";
@@ -26,6 +27,7 @@ export default function FormationsPage() {
   const [tab, setTab] = useState<Tab>(() => hashToTab(location.hash));
   const { formations } = useFormationsStore();
   const { documents } = useDocumentsStore();
+  const { documents: pdfDocuments } = usePublishedDocuments({ publicOnly: true });
   const { texts } = useTextsStore();
   const { fondamental } = useFormationsFondamentalStore();
   const { thematique } = useFormationsThematiqueStore();
@@ -38,6 +40,7 @@ export default function FormationsPage() {
   const thematiqueList = Array.isArray(thematique) && thematique.length > 0
     ? thematique
     : FORMATIONS.thematique;
+  const formationPdfs = pdfDocuments.filter((doc) => doc.category === "formation");
   const formationDocs = documents.filter((doc: any) => doc.category === "formation");
 
   // Synchronise l'onglet actif avec le hash de l'URL et scrolle vers la section.
@@ -57,7 +60,7 @@ export default function FormationsPage() {
   return (
     <>
       <PageTitle
-        eyebrow="Catalogue Officiel & Cursus"
+        eyebrow={texts.formations_page_eyebrow || "Catalogue Officiel & Cursus"}
         title={texts.formations_page_title || "Formations & Enseignement Supérieur"}
         subtitle={
           texts.formations_page_subtitle ||
@@ -104,7 +107,9 @@ export default function FormationsPage() {
                           </span>
                         </div>
                         <div className="mt-4 pt-4 border-t border-ink-100">
-                          <span className="text-xs text-ink-400 font-mono uppercase block">Frais d'inscription</span>
+                          <span className="text-xs text-ink-400 font-mono uppercase block">
+                            {texts.formations_tuition_label || "Frais d'inscription"}
+                          </span>
                           <span className="font-display font-bold text-lg text-ink-900">{f.tuition}</span>
                         </div>
                       </div>
@@ -120,7 +125,7 @@ export default function FormationsPage() {
 
                         <div className="mt-6 space-y-2">
                           <span className="text-xs font-mono uppercase tracking-wider text-ink-400 font-bold block mb-2">
-                            Compétences clés & Sanction
+                            {texts.formations_skills_label || "Compétences clés & Sanction"}
                           </span>
                           {f.outcomes.map((o: string, i: number) => (
                             <div key={i} className="flex items-start gap-2.5 text-sm text-ink-700">
@@ -137,7 +142,7 @@ export default function FormationsPage() {
                           href="#fiches"
                           className="btn bg-primary-900 hover:bg-primary-800 text-white w-full sm:w-auto px-6 py-3 text-sm font-semibold text-center"
                         >
-                          Dossier de Candidature
+                          {texts.formations_candidature_cta || "Dossier de Candidature"}
                         </a>
                       </div>
                     </div>
@@ -153,15 +158,27 @@ export default function FormationsPage() {
                 </p>
                 <div className="grid lg:grid-cols-2 gap-12">
                   <PoleSection
-                    title="Pôle Ordre Public"
-                    subtitle="Maintien de l'ordre, protection des institutions & gestion des crises"
-                    desc="Formation des formateurs, pré-déploiement, commandement opérationnel, neutralisation des explosifs et protection des hautes personnalités."
+                    title={texts.formations_fondamental_pole_ordre_public_title || "Pôle Ordre Public"}
+                    subtitle={
+                      texts.formations_fondamental_pole_ordre_public_subtitle ||
+                      "Maintien de l'ordre, protection des institutions & gestion des crises"
+                    }
+                    desc={
+                      texts.formations_fondamental_pole_ordre_public_desc ||
+                      "Formation des formateurs, pré-déploiement, commandement opérationnel, neutralisation des explosifs et protection des hautes personnalités."
+                    }
                     items={ordrePublic}
                   />
                   <PoleSection
-                    title="Pôle Police Judiciaire"
-                    subtitle="Investigations spécialisées, criminalistique & police scientifique"
-                    desc="Investigation approfondie, police technique et scientifique, prévôté — pour renforcer l'efficacité de la chaîne pénale."
+                    title={texts.formations_fondamental_pole_judiciaire_title || "Pôle Police Judiciaire"}
+                    subtitle={
+                      texts.formations_fondamental_pole_judiciaire_subtitle ||
+                      "Investigations spécialisées, criminalistique & police scientifique"
+                    }
+                    desc={
+                      texts.formations_fondamental_pole_judiciaire_desc ||
+                      "Investigation approfondie, police technique et scientifique, prévôté — pour renforcer l'efficacité de la chaîne pénale."
+                    }
                     items={judiciaire}
                   />
                 </div>
@@ -183,7 +200,8 @@ export default function FormationsPage() {
                         </h3>
                       </div>
                       <span className="text-xs font-mono uppercase text-ink-400 hidden sm:inline">
-                        Stage Spécialisé · Niveau Intermédiaire & Stratégique
+                        {texts.formations_thematique_item_meta ||
+                          "Stage Spécialisé · Niveau Intermédiaire & Stratégique"}
                       </span>
                     </div>
                   ))}
@@ -203,12 +221,24 @@ export default function FormationsPage() {
               </h3>
             </div>
 
-            {formationDocs.length === 0 ? (
+            {formationPdfs.length === 0 && formationDocs.length === 0 ? (
               <p className="text-sm text-ink-500">
-                {texts.formations_documents_empty || "Les fiches de stage seront publiées prochainement."}
+                Les fiches de stage seront publiées prochainement.
               </p>
             ) : (
             <div className="grid md:grid-cols-2 gap-6">
+              {formationPdfs.map((doc) => {
+                const sizeLabel = formatPdfSize(doc.file_size_bytes);
+                return (
+                  <DownloadRow
+                    key={doc.id}
+                    title={doc.title}
+                    desc={doc.description || ""}
+                    tag={sizeLabel ? `PDF (${sizeLabel})` : "PDF"}
+                    url={doc.pdf_url}
+                  />
+                );
+              })}
               {formationDocs.map((doc: any) => (
                 <DownloadRow
                   key={doc.id || doc.label}
@@ -283,6 +313,7 @@ function DownloadRow({ title, desc, tag, url }: { title: string; desc: string; t
             href={href}
             target="_blank"
             rel="noopener noreferrer"
+            download
             className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary-800 hover:underline uppercase"
           >
             Télécharger le document PDF →

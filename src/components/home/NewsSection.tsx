@@ -1,12 +1,13 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Calendar, Tag } from "lucide-react";
-import { useNewsStore } from "../../content/store";
+import { useNewsStore, useTextsStore } from "../../content/store";
 import { sanitizeMediaUrl } from "../../security/url";
 import { EDITORIAL_IMAGES } from "../../content/siteImages";
 
 export default function NewsSection() {
   const { news } = useNewsStore();
+  const { texts } = useTextsStore();
   
   if (!news || news.length === 0) return null;
 
@@ -22,17 +23,17 @@ export default function NewsSection() {
           <div>
             <div className="flex items-center gap-2 text-xs font-mono text-blue-600 uppercase font-bold tracking-widest">
               <Tag className="w-3.5 h-3.5" />
-              <span>Dépêches & Communiqués Officiels</span>
+              <span>{texts.home_news_eyebrow || "Dépêches & Communiqués Officiels"}</span>
             </div>
             <h2 className="font-display text-2xl sm:text-3xl lg:text-5xl font-bold text-black mt-2 tracking-tight">
-              L'actualité institutionnelle EIFORCES
+              {texts.home_news_title || "L'actualité institutionnelle EIFORCES"}
             </h2>
           </div>
           <Link
             to="/actualites"
             className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-800 uppercase tracking-wide group"
           >
-            <span>Consulter toutes les dépêches</span>
+            <span>{texts.home_news_cta || "Consulter toutes les dépêches"}</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>
@@ -54,7 +55,7 @@ export default function NewsSection() {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute top-4 left-4 px-3 py-1 bg-blue-600 rounded text-white text-xs font-mono font-bold uppercase tracking-wider">
-                  À la Une · {featured.category}
+                  {texts.home_news_featured_label || "À la Une"} · {featured.category}
                 </div>
               </div>
 
@@ -72,7 +73,7 @@ export default function NewsSection() {
               </p>
 
               <div className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-600">
-                <span>Lire la suite du communiqué</span>
+                <span>{texts.home_news_featured_cta || "Lire la suite du communiqué"}</span>
                 <ArrowRight className="w-4 h-4" />
               </div>
             </Link>
@@ -81,7 +82,7 @@ export default function NewsSection() {
           {/* Editorial Dispatch List (Right 5 Cols) */}
           <div className="lg:col-span-5 divide-y divide-blue-50">
             <div className="pb-4 text-xs font-mono uppercase text-black/50 font-semibold tracking-wider">
-              Récents communiqués
+              {texts.home_news_recent_title || "Récents communiqués"}
             </div>
             {listItems.map((item, i) => (
               <motion.article

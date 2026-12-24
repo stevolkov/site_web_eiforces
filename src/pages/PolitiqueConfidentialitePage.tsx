@@ -11,16 +11,19 @@ export default function PolitiqueConfidentialitePage() {
   return (
     <>
       <PageTitle
-        eyebrow="Vie Privée & Données"
+        eyebrow={texts.legal_privacy_eyebrow || "Vie Privée & Données"}
         title={texts.legal_privacy_title || "Politique de confidentialité"}
-        subtitle="Engagements de l'EIFORCES concernant la protection, la collecte et l'utilisation de vos données."
+        subtitle={
+          texts.legal_privacy_subtitle ||
+          "Engagements de l'EIFORCES concernant la protection, la collecte et l'utilisation de vos données."
+        }
       />
 
       <section className="sec-pad">
         <div className="container-12 max-w-4xl mx-auto space-y-8 text-ink-800 leading-relaxed">
           <div className="card p-8 space-y-4">
             <h2 className="font-display font-bold text-xl text-ink-900 border-b border-ink-100 pb-3">
-              Protection de vos données personnelles
+              {texts.legal_privacy_card_title || "Protection de vos données personnelles"}
             </h2>
             {paragraphs.length > 0 ? (
               paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)

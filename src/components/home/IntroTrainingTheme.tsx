@@ -26,7 +26,9 @@ export default function IntroTrainingTheme() {
 
             {/* Decree Box */}
             <div className="mt-4 p-5 bg-blue-50 border border-blue-100 text-xs font-mono rounded-md">
-              <span className="text-blue-600 font-bold uppercase block mb-1">FONDEMENT JURIDIQUE</span>
+              <span className="text-blue-600 font-bold uppercase block mb-1">
+                {texts.home_intro_decree_label || "FONDEMENT JURIDIQUE"}
+              </span>
               <p className="text-black/80">{texts.site_decree}</p>
             </div>
           </div>

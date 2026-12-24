@@ -1,18 +1,43 @@
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
-import { useQuickLinksStore } from "../../content/store";
-
 type QuickLinkColumn = {
-  id?: string;
+  id: string;
   title: string;
-  links?: { label?: string; href?: string }[];
+  links: { label: string; href: string }[];
 };
 
+const FIXED_QUICK_LINKS: QuickLinkColumn[] = [
+  {
+    id: "links-1",
+    title: "Formations",
+    links: [
+      { label: "Enseignement fondamental", href: "/formations#fondamental" },
+      { label: "Enseignement supérieur", href: "/formations#superieur" },
+      { label: "Enseignement thématique", href: "/formations#thematique" },
+    ],
+  },
+  {
+    id: "links-2",
+    title: "Coopération",
+    links: [
+      { label: "Partenariats bilatéraux", href: "/cooperation#bilaterale" },
+      { label: "Partenariats multilatéraux", href: "/cooperation#multilaterale" },
+      { label: "Autres partenariats", href: "/cooperation#autres" },
+    ],
+  },
+  {
+    id: "links-3",
+    title: "Services en ligne",
+    links: [
+      { label: "Bibliothèque virtuelle", href: "/mediatheque" },
+      { label: "Forum", href: "/forum" },
+      { label: "Conseils pratiques", href: "/publications" },
+    ],
+  },
+];
+
 export default function QuickLinks() {
-  const { quickLinks } = useQuickLinksStore();
-  const columns = ((quickLinks as QuickLinkColumn[]) || []).filter(
-    (column) => column && (column.title || (column.links || []).length > 0),
-  );
+  const columns = FIXED_QUICK_LINKS;
 
   if (columns.length === 0) return null;
 

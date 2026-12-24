@@ -11,7 +11,7 @@ export default function CooperationPage() {
   return (
     <>
       <PageTitle
-        eyebrow="Coopération internationale"
+        eyebrow={texts.cooperation_page_eyebrow || "Coopération internationale"}
         title={texts.cooperation_page_title || "Coopérations & partenariats"}
         subtitle={texts.cooperation_page_subtitle || "L'EIFORCES tisse un réseau dense de partenariats..."}
       />
@@ -19,7 +19,12 @@ export default function CooperationPage() {
       {/* Bilateral */}
       <section className="sec-pad scroll-mt-28" id="bilaterale">
         <div className="container-12">
-          <SectionHeader title="Partenariats bilatéraux" eyebrow="Bilateral" icon={Globe2} color="primary" />
+          <SectionHeader
+            title={texts.cooperation_bilaterale_title || "Partenariats bilatéraux"}
+            eyebrow={texts.cooperation_bilaterale_eyebrow || "Bilateral"}
+            icon={Globe2}
+            color="primary"
+          />
           <div className="grid lg:grid-cols-2 gap-5">
             {cooperation?.bilaterale?.map((p: any) => (
               <PartnerCard key={p.country} {...p} color="primary" />
@@ -31,7 +36,12 @@ export default function CooperationPage() {
       {/* Multilateral */}
       <section className="bg-ink-50 sec-pad scroll-mt-28" id="multilaterale">
         <div className="container-12">
-          <SectionHeader title="Partenariats multilatéraux" eyebrow="Multilateral" icon={Users} color="accent" />
+          <SectionHeader
+            title={texts.cooperation_multilaterale_title || "Partenariats multilatéraux"}
+            eyebrow={texts.cooperation_multilaterale_eyebrow || "Multilateral"}
+            icon={Users}
+            color="accent"
+          />
           <div className="grid lg:grid-cols-2 gap-5">
             {cooperation?.multilaterale?.map((p: any) => (
               <PartnerCard key={p.country} {...p} color="accent" />
@@ -43,7 +53,12 @@ export default function CooperationPage() {
       {/* Autres */}
       <section className="sec-pad scroll-mt-28" id="autres">
         <div className="container-12">
-          <SectionHeader title="Autres partenariats" eyebrow="Networks" icon={Globe2} color="primary" />
+          <SectionHeader
+            title={texts.cooperation_autres_title || "Autres partenariats"}
+            eyebrow={texts.cooperation_autres_eyebrow || "Networks"}
+            icon={Globe2}
+            color="primary"
+          />
           <div className="grid lg:grid-cols-2 gap-5">
             {cooperation?.autres?.map((p: any, i: number) => (
               <div key={i} className="card p-5 flex gap-4">

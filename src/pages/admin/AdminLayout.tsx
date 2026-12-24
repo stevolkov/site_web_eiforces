@@ -41,20 +41,16 @@ const CONTENT_LABELS: Record<string, string> = {
   missions: "Missions",
   cooperation: "Coopération",
   infra: "Infrastructures",
-  texts: "Textes du site",
+  texts: "Textes éditoriaux",
   partners: "Partenaires",
-  media: "Médias",
   documents: "Documents",
-  navigation: "Navigation",
   timeline: "Chronologie",
   formations_fondamental: "Enseignement fondamental",
   formations_thematique: "Enseignement thématique",
   home_gallery: "Galerie d'accueil",
   home_videos: "Vidéos d'accueil",
-  quick_links: "Liens rapides",
   home_pillars: "Piliers d'action",
   org_board: "Conseil d'administration",
-  org_units: "Organigramme",
 };
 
 const PAGE_META: Record<string, { title: string; description: string }> = {

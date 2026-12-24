@@ -12,6 +12,10 @@ export default function ActualitesPage() {
   const { news } = useNewsStore();
   const { texts } = useTextsStore();
   const operationsImage = sanitizeMediaUrl(texts.actualites_ops_image, EDITORIAL_IMAGES.actualitesOperations);
+  const operationTags = (texts.actualites_ops_tags_raw || "")
+    .split(/\r?\n/)
+    .map((tag) => tag.trim())
+    .filter(Boolean);
   const categories = Array.from(new Set(news.map((n) => n.category)));
   const [filter, setFilter] = useState<string | "all">("all");
   const filtered = useMemo(
@@ -22,9 +26,12 @@ export default function ActualitesPage() {
   return (
     <>
       <PageTitle
-        eyebrow="Actualités"
-        title="L'EIFORCES en mouvement"
-        subtitle="Toutes les dernières nouvelles, programmes, cérémonies et partenariats de l'École Internationale des Forces de Sécurité."
+        eyebrow={texts.actualites_page_eyebrow || "Actualités"}
+        title={texts.actualites_page_title || "L'EIFORCES en mouvement"}
+        subtitle={
+          texts.actualites_page_subtitle ||
+          "Toutes les dernières nouvelles, programmes, cérémonies et partenariats de l'École Internationale des Forces de Sécurité."
+        }
       />
 
       <section className="sec-pad">
@@ -32,9 +39,11 @@ export default function ActualitesPage() {
           {/* Filter */}
           <div className="flex flex-wrap items-center gap-2 mb-10 scroll-mt-28" id="annonces">
             <span className="text-xs text-ink-500 flex items-center gap-1 mr-2">
-              <Filter className="w-4 h-4" /> Filtrer :
+              <Filter className="w-4 h-4" /> {texts.actualites_filter_label || "Filtrer :"}
             </span>
-            <Chip on={filter === "all"} onClick={() => setFilter("all")}>Toutes</Chip>
+            <Chip on={filter === "all"} onClick={() => setFilter("all")}>
+              {texts.actualites_filter_all || "Toutes"}
+            </Chip>
             {categories.map((c) => (
               <Chip key={c} on={filter === c} onClick={() => setFilter(c)}>{c}</Chip>
             ))}
@@ -74,7 +83,7 @@ export default function ActualitesPage() {
                       rel="noopener noreferrer"
                       className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-900"
                     >
-                      Lire l'article <ArrowRight className="w-4 h-4" />
+                      {texts.actualites_read_cta || "Lire l'article"} <ArrowRight className="w-4 h-4" />
                     </a>
                   )}
                 </div>
@@ -85,21 +94,29 @@ export default function ActualitesPage() {
           {/* Opérations grand public */}
           <div className="mt-16 rounded text-white p-10 scroll-mt-28 relative overflow-hidden" id="op-public">
             <div className="absolute inset-0">
-              <img src={operationsImage} alt="Opérations grand public EIFORCES" className="w-full h-full object-cover" />
+              <img
+                src={operationsImage}
+                alt={texts.actualites_ops_image_alt || "Opérations grand public EIFORCES"}
+                className="w-full h-full object-cover"
+              />
               <div className="absolute inset-0 bg-primary-900/85 mix-blend-multiply" />
             </div>
             
             <div className="relative z-10">
-              <h2 className="font-display text-3xl font-bold mb-3">Opérations grand public</h2>
+              <h2 className="font-display text-3xl font-bold mb-3">
+                {texts.actualites_ops_title || "Opérations grand public"}
+              </h2>
               <p className="text-white/85 max-w-3xl">
-                L'EIFORCES s'ouvre aux citoyens : journées portes ouvertes, actions civiques, expositions,
-                stages grand public. Une école tournée vers la société camerounaise.
+                {texts.actualites_ops_text ||
+                  "L'EIFORCES s'ouvre aux citoyens : journées portes ouvertes, actions civiques, expositions, stages grand public. Une école tournée vers la société camerounaise."}
               </p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
-              {["Actions civiques & citoyennes", "Journées Portes ouvertes", "Expositions", "Stages"].map((t) => (
-                <div key={t} className="rounded bg-white/10 backdrop-blur-sm ring-1 ring-white/20 p-4">
-                  <div className="font-semibold text-white">{t}</div>
-                  <p className="text-xs text-white/80 mt-1">Programmes ouverts au public</p>
+              {operationTags.map((tag) => (
+                <div key={tag} className="rounded bg-white/10 backdrop-blur-sm ring-1 ring-white/20 p-4">
+                  <div className="font-semibold text-white">{tag}</div>
+                  <p className="text-xs text-white/80 mt-1">
+                    {texts.actualites_ops_card_label || "Programmes ouverts au public"}
+                  </p>
                 </div>
               ))}
             </div>

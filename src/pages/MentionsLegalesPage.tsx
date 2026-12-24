@@ -11,16 +11,19 @@ export default function MentionsLegalesPage() {
   return (
     <>
       <PageTitle
-        eyebrow="Informations Légales"
+        eyebrow={texts.legal_mentions_eyebrow || "Informations Légales"}
         title={texts.legal_mentions_title || "Mentions légales"}
-        subtitle="Cadre juridique, responsabilités et conditions d'utilisation de la plateforme EIFORCES."
+        subtitle={
+          texts.legal_mentions_subtitle ||
+          "Cadre juridique, responsabilités et conditions d'utilisation de la plateforme EIFORCES."
+        }
       />
 
       <section className="sec-pad">
         <div className="container-12 max-w-4xl mx-auto space-y-8 text-ink-800 leading-relaxed">
           <div className="card p-8 space-y-4">
             <h2 className="font-display font-bold text-xl text-ink-900 border-b border-ink-100 pb-3">
-              Éditeur du site et conditions d'utilisation
+              {texts.legal_mentions_card_title || "Éditeur du site et conditions d'utilisation"}
             </h2>
             {paragraphs.length > 0 ? (
               paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)

@@ -16,7 +16,7 @@ export default function RecherchePage() {
   return (
     <>
       <PageTitle
-        eyebrow="Centre de Recherche et de Documentation"
+        eyebrow={texts.recherche_page_eyebrow || "Centre de Recherche et de Documentation"}
         title={texts.recherche_page_title || "Recherche"}
         subtitle={texts.recherche_page_subtitle || "Veille stratégique, études prospectives et publications scientifiques sur la sécurité et les opérations de soutien à la paix."}
       />
@@ -30,7 +30,9 @@ export default function RecherchePage() {
               {texts.crd_name || "Centre de Recherche et de Documentation"}
             </h2>
             <p className="text-ink-600 mt-4 leading-relaxed">{texts.crd_desc}</p>
-            <h3 className="text-sm uppercase tracking-widest text-ink-500 mt-8 mb-3">Axes de recherche</h3>
+            <h3 className="text-sm uppercase tracking-widest text-ink-500 mt-8 mb-3">
+              {texts.recherche_crd_axes_title || "Axes de recherche"}
+            </h3>
             <ul className="space-y-3">
               {axes.map((a, i) => (
                 <li key={i} className="flex items-start gap-3">
@@ -46,7 +48,7 @@ export default function RecherchePage() {
           <div className="lg:col-span-7">
             <h3 className="font-display font-bold text-xl text-ink-900 flex items-center gap-2">
               <FileText className="w-5 h-5 text-primary-700" />
-              Publications
+              {texts.recherche_publications_title || "Publications"}
             </h3>
             <div className="mt-4 grid gap-4">
               {publications.map((p) => (
@@ -60,7 +62,9 @@ export default function RecherchePage() {
               ))}
             </div>
 
-            <h3 className="mt-10 font-display font-bold text-xl text-ink-900">Thèmes récents</h3>
+            <h3 className="mt-10 font-display font-bold text-xl text-ink-900">
+              {texts.recherche_themes_title || "Thèmes récents"}
+            </h3>
             <div className="mt-4 flex flex-wrap gap-2">
               {themes.map((t) => (
                 <span key={t} className="pill bg-ink-50 text-ink-700">{t}</span>
@@ -75,12 +79,17 @@ export default function RecherchePage() {
         <div className="container-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
-              <span className="pill-accent">Archive VIGIE</span>
-              <h2 className="heading mt-3">Bulletin d'analyse stratégique et prospective</h2>
-              <p className="sub mt-2">VIGIE publie trimestriellement les analyses prospectives du CRD/EIFORCES.</p>
+              <span className="pill-accent">{texts.recherche_vigie_eyebrow || "Archive VIGIE"}</span>
+              <h2 className="heading mt-3">
+                {texts.recherche_vigie_title || "Bulletin d'analyse stratégique et prospective"}
+              </h2>
+              <p className="sub mt-2">
+                {texts.recherche_vigie_description ||
+                  "VIGIE publie trimestriellement les analyses prospectives du CRD/EIFORCES."}
+              </p>
             </div>
             <Link to="/publications" className="btn-ghost hidden md:inline-flex">
-              Toutes les publications <ArrowRight className="w-4 h-4" />
+              {texts.recherche_vigie_cta || "Toutes les publications"} <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -106,11 +115,13 @@ export default function RecherchePage() {
         <div className="container-12">
           <div className="grid lg:grid-cols-12 gap-10">
             <div className="lg:col-span-5">
-              <span className="pill">Notes d'éclairage</span>
-              <h2 className="heading mt-3">+25 publications thématiques</h2>
+              <span className="pill">{texts.recherche_notes_title || "Notes d'éclairage"}</span>
+              <h2 className="heading mt-3">
+                {texts.recherche_notes_heading || "+25 publications thématiques"}
+              </h2>
               <p className="sub mt-3">
-                Le CRD publie régulièrement des notes d'éclairage sur l'actualité géopolitique et sécuritaire.
-                Sélection ci-dessous.
+                {texts.recherche_notes_description ||
+                  "Le CRD publie régulièrement des notes d'éclairage sur l'actualité géopolitique et sécuritaire. Sélection ci-dessous."}
               </p>
             </div>
             <div className="lg:col-span-7">
@@ -138,12 +149,15 @@ export default function RecherchePage() {
       {/* CTA */}
       <section className="bg-blue-600 text-white sec-pad py-16">
         <div className="container-12 text-center">
-          <h2 className="font-display text-3xl sm:text-4xl font-bold">Consulter toutes nos publications</h2>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold">
+            {texts.recherche_cta_title || "Consulter toutes nos publications"}
+          </h2>
           <p className="text-white/90 mt-3 max-w-2xl mx-auto">
-            VIGIE, RASI, Notes d'éclairage, actes de colloques — accédez à l'intégralité de la production du CRD.
+            {texts.recherche_cta_text ||
+              "VIGIE, RASI, Notes d'éclairage, actes de colloques — accédez à l'intégralité de la production du CRD."}
           </p>
           <Link to="/publications" className="btn rounded-md bg-white hover:bg-blue-50 text-blue-700 shadow-sm px-6 py-3 mt-6 font-semibold inline-flex items-center gap-2">
-            Voir la médiathèque <ArrowRight className="w-4 h-4" />
+            {texts.recherche_cta_button || "Voir les publications"} <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </section>

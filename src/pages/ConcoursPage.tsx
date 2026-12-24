@@ -33,7 +33,7 @@ export default function ConcoursPage() {
   return (
     <>
       <PageTitle
-        eyebrow="Recrutement"
+        eyebrow={texts.concours_page_eyebrow || "Recrutement"}
         title={texts.concours_page_title || "Concours & recrutements"}
         subtitle={
           texts.concours_page_subtitle ||
@@ -67,7 +67,8 @@ export default function ConcoursPage() {
                       </div>
                     </div>
                     <a href={sanitizeExternalUrl(c.url)} className="btn-primary text-sm shrink-0">
-                      <FileText className="w-4 h-4" /> Communiqué
+                      <FileText className="w-4 h-4" />{" "}
+                      {texts.concours_communique_cta || "Communiqué"}
                     </a>
                   </div>
                 ))}
@@ -123,8 +124,8 @@ export default function ConcoursPage() {
                   {texts.concours_seealso_title || "Voir aussi"}
                 </h3>
                 <ul className="text-sm space-y-2 mt-3">
-                  <li><a href="/actualites" className="text-primary-700 hover:text-primary-900 inline-flex items-center gap-1">Toutes les actualités <ExternalLink className="w-3 h-3" /></a></li>
-                  <li><a href="/publications" className="text-primary-700 hover:text-primary-900 inline-flex items-center gap-1">Communiqués officiels <ExternalLink className="w-3 h-3" /></a></li>
+                  <li><a href="/actualites" className="text-primary-700 hover:text-primary-900 inline-flex items-center gap-1">{texts.concours_seealso_actualites_cta || "Toutes les actualités"} <ExternalLink className="w-3 h-3" /></a></li>
+                  <li><a href="/publications" className="text-primary-700 hover:text-primary-900 inline-flex items-center gap-1">{texts.concours_seealso_publications_cta || "Communiqués officiels"} <ExternalLink className="w-3 h-3" /></a></li>
                 </ul>
               </div>
             </aside>

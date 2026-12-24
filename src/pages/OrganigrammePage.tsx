@@ -7,7 +7,7 @@ export default function OrganigrammePage() {
   return (
     <>
       <PageTitle
-        eyebrow="Organisation"
+        eyebrow={texts.org_chart_page_eyebrow || "Organisation"}
         title={texts.org_chart_page_title || "Organigramme"}
         subtitle={
           texts.org_chart_page_subtitle ||

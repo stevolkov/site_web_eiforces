@@ -3,12 +3,11 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ChevronDown, Search, MapPin, Phone, Mail } from "lucide-react";
 import { SITE, NAV } from "../../content/site";
-import { useNavigationStore, useTextsStore } from "../../content/store";
+import { useTextsStore } from "../../content/store";
 
 export default function Header() {
   const { texts } = useTextsStore();
-  const { navigation } = useNavigationStore();
-  const navItems = (navigation as typeof NAV) || [];
+  const navItems = NAV;
   const [open, setOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [search, setSearch] = useState(false);
