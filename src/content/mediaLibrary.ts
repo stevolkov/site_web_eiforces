@@ -1,3 +1,4 @@
+import { verifyFileFormat } from "../security/fileFormat";
 import { useSyncExternalStore } from "react";
 import { supabase } from "../lib/supabase";
 import { sanitizeMediaUrl } from "../security/url";
@@ -767,11 +768,12 @@ async function requireReadyTables(): Promise<void> {
 
 async function uploadToStorage(file: File): Promise<{ storagePath: string; publicUrl: string }> {
   if (!supabase) throw new Error("Le stockage des médias n'est pas configuré.");
+  await verifyFileFormat(file, "library");
   const safeName = sanitizeStorageFileName(file.name) || "fichier";
   const folder = new Date().toISOString().slice(0, 10);
   const storagePath = `${folder}/${makeId()}-${safeName}`;
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(storagePath, file, {
-    cacheControl: "31536000",
+    cacheControl: "60",
     upsert: false,
     contentType: file.type || undefined,
   });

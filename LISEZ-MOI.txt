@@ -1,0 +1,36 @@
+EIFORCES  |  LOT04  |  Retour aux médias Supabase directs
+
+Pour une installation des fichiers du LOT03 sans exécution de ses migrations SQL.
+Si tu as exécuté du SQL du LOT03, ne lance pas cette installation.
+
+1. Arrête npm run dev avec Ctrl+C. Décompresse ce ZIP dans un dossier séparé.
+2. Double-clique sur APPLIQUER_LOT04.cmd puis choisis le dossier eiforces-redesign
+   qui contient package.json et src. Tu peux aussi déposer ce dossier sur le fichier .cmd.
+3. Une fois le succès confirmé, relance npm run dev dans ton projet habituel.
+
+Tu n'as rien à copier manuellement dans le projet. Le sélecteur Windows ne demande
+aucun mot de passe. Aucune installation de logiciel, aucune demande d'accès
+administrateur, aucun appel réseau et aucune modification du projet Supabase.
+Si tu préfères le terminal, depuis le dossier extrait du correctif, tu peux lancer
+node .\correctif\installer.cjs "C:\chemin\vers\eiforces-redesign"
+
+Le correctif utilise Node.js déjà installé pour le site. Il vérifie les fichiers
+concernés avant écriture. S'il signale un conflit, garde ta copie locale.
+Les fichiers remplacés ou retirés sont conservés dans un dossier de sauvegarde
+daté à côté du projet. Ce dossier ne contient que les anciennes versions des
+fichiers concernés. Les fichiers .env, node_modules, les photos et les autres
+travaux restent en place. Aucune clé serveur n'est requise.
+
+Le fonctionnement public est celui du LOT02. Une photo hors galerie ne devient
+pas confidentielle. Si le bucket est public, une personne disposant de son URL
+peut l'ouvrir. Ne dépose pas de documents sensibles dans ce stockage.
+
+Les contrôles de format, l'expiration locale après 30 minutes et les commandes
+réservées à l'administrateur dans l'interface complètent les règles Supabase
+existantes. Les protections serveur supplémentaires du LOT03 ne sont pas
+activées. Aucun antivirus n'analyse les fichiers. La connexion ne demande
+un code que pour un compte ayant déjà un facteur TOTP vérifié.
+
+Après installation, vérifie une page illustrée, la médiathèque puis un import
+de test. La galerie doit garder les seules photos sélectionnées. En cas de souci,
+note le message exact. Ne transmets jamais tes clés Supabase ni tes fichiers .env.

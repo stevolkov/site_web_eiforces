@@ -1,3 +1,4 @@
+import { useAdminPermission } from "../../security/useAdminPermission";
 import {
   useEffect,
   useId,
@@ -2486,6 +2487,7 @@ function TabTextPage({
 /* ─── Composant principal ─────────────────────────────────────────────────── */
 
 export default function AdminContent() {
+  const canReset = useAdminPermission();
   const [tab, setTab] = useState<MainTab>(() => readLastPage());
   const [dirty, setDirty] = useState(false);
   const [pendingTab, setPendingTab] = useState<MainTab | null>(null);
@@ -2520,7 +2522,7 @@ export default function AdminContent() {
   };
 
   const handleReset = async () => {
-    if (resetting) return;
+    if (resetting || !canReset) return;
     setResetting(true);
     const ok = await resetAllContent();
     setResetting(false);
@@ -2597,7 +2599,7 @@ export default function AdminContent() {
           </div>
           <div key={`${tab}-${editorKey}`}>{renderEditor()}</div>
 
-          <details className="mt-6 text-[13px] text-ink-600">
+          {canReset && <details className="mt-6 text-[13px] text-ink-600">
             <summary className="cursor-pointer font-medium">Réinitialisation du site</summary>
             <div className="mt-2 rounded-lg border border-[#e5e8ee] bg-white px-4 py-4 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-5">
             <div className="min-w-0">
@@ -2616,7 +2618,7 @@ export default function AdminContent() {
               Réinitialiser tout
             </Button>
             </div>
-          </details>
+          </details>}
 
           {resetFeedback && (
             <Alert variant={resetFeedback.variant} className="mt-3" onDismiss={() => setResetFeedback(null)}>
@@ -2643,7 +2645,7 @@ export default function AdminContent() {
       />
 
       <ConfirmDialog
-        open={resetOpen}
+        open={canReset && resetOpen}
         tone="danger"
         title="Réinitialiser tous les contenus ?"
         description="Tous les contenus éditoriaux enregistrés seront remplacés par les valeurs par défaut du site."

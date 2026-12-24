@@ -17,6 +17,7 @@ import {
 import {
   getCurrentAdmin,
   onAdminAuthChange,
+  monitorStaffSession,
   signOutAdmin,
   type AdminProfile,
 } from "../../security/auth";
@@ -262,17 +263,22 @@ export default function AdminLayout() {
     }
   };
 
+  useEffect(() => {
+    if (profile) return monitorStaffSession(profile.id, () => setProfile(null));
+  }, [profile]);
+
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
 
   useEffect(() => {
-    let active = true;
+    let active = true, changed = false;
     void getCurrentAdmin().then((current) => {
-      if (!active) return;
+      if (!active || changed) return;
       setProfile(current);
       setChecking(false);
     });
     const unsubscribe = onAdminAuthChange((next) => {
       if (!active) return;
+      changed = true;
       setProfile(next);
       setChecking(false);
     });
@@ -329,10 +335,12 @@ export default function AdminLayout() {
   }, [mobileOpen]);
 
   const handleLogout = async () => {
-    await signOutAdmin();
-    setProfile(null);
-    setDirty(false);
-    navigate("/admin/login", { replace: true });
+    try { await signOutAdmin(); }
+    finally {
+      setProfile(null);
+      setDirty(false);
+      navigate("/admin/login", { replace: true });
+    }
   };
 
   const requestLogout = () => {
@@ -377,6 +385,10 @@ export default function AdminLayout() {
 
   if (!profile) {
     return null;
+  }
+
+  if (pathname.toLowerCase() === "/admin/utilisateurs" && profile.role !== "admin") {
+    return <Navigate to="/admin" replace />;
   }
 
   if (!contentStatus.ready && !contentStatus.error) {
@@ -519,7 +531,7 @@ export default function AdminLayout() {
                   {contentStatus.lastSaveError}
                 </Alert>
               )}
-              <Outlet />
+              <Outlet context={profile} />
             </div>
           </main>
         </div>

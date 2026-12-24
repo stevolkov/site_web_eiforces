@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
-import { isAdminAuthConfigured, signInAdmin } from "../../security/auth";
+import { isAdminAuthConfigured, signInAdmin, signOutAdmin, verifyAdmin, type Challenge } from "../../security/auth";
 import { Alert, Button, TextField } from "./ui";
 
 export default function AdminLogin() {
@@ -10,44 +10,27 @@ export default function AdminLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const navigate = useNavigate();
-
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [code, setCode] = useState("");
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
-    setError(null);
     setSubmitting(true);
+    setError(null);
     try {
-      const result = await signInAdmin(email, password);
-      if (result.ok) {
-        setPassword("");
-        navigate("/admin", { replace: true });
-        return;
-      }
-      if (result.reason === "not_configured") {
-        setError("La connexion n'est pas configurée sur cet environnement. Contactez l'administrateur technique.");
-      } else if (result.reason === "not_admin") {
-        setError("Ce compte n'a pas le rôle administrateur ou éditeur.");
-      } else if (result.reason === "network") {
-        setError("Connexion impossible. Vérifiez votre réseau puis réessayez.");
+      if (challenge) {
+        await verifyAdmin(challenge.id, code);
+        window.location.replace("/admin");
       } else {
-        const code = result.code ?? "";
-        const detail = (result.message ?? "").toLowerCase();
-        if (code === "email_not_confirmed" || detail.includes("email not confirmed")) {
-          setError("Adresse e-mail non confirmée. Contactez l'administrateur technique pour activer ce compte.");
-        } else if (detail.includes("invalid api key") || detail.includes("no api key")) {
-          setError("La configuration de connexion est invalide. Contactez l'administrateur technique.");
-        } else if (code === "over_request_rate_limit" || detail.includes("rate limit")) {
-          setError("Trop de tentatives de connexion. Patientez quelques minutes puis réessayez.");
-        } else if (code === "invalid_credentials" || detail.includes("invalid login credentials")) {
-          setError("E-mail ou mot de passe incorrect.");
-        } else {
-          setError("Identifiants incorrects." + (result.message ? ` (${result.message})` : ""));
-        }
+        const next = await signInAdmin(email, password);
+        if (next) setChallenge(next);
+        else window.location.replace("/admin");
       }
-    } catch {
-      setError("Impossible de vérifier les identifiants. Réessayez.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connexion impossible.");
     } finally {
+      setCode("");
+      setPassword("");
       setSubmitting(false);
     }
   };
@@ -64,7 +47,7 @@ export default function AdminLogin() {
             Connexion à l'espace de gestion
           </h1>
           <p className="mt-1.5 max-w-sm text-[13.5px] leading-relaxed text-ink-500">
-            Saisissez vos identifiants pour gérer les contenus du site.
+            {challenge ? "Confirmez votre identité avec votre application d’authentification." : "Saisissez vos identifiants pour gérer les contenus du site."}
           </p>
         </div>
 
@@ -82,6 +65,18 @@ export default function AdminLogin() {
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
+            {challenge ? (
+              <div className="space-y-3 text-sm">
+                <label className="adm-label" htmlFor="admin-code">Code à 6 chiffres</label>
+                <input id="admin-code" className="adm-input" required autoFocus inputMode="numeric"
+                  maxLength={6} pattern="[0-9]{6}" autoComplete="one-time-code" value={code}
+                  onChange={e => setCode(e.target.value.replace(/\D/g, ""))} />
+                <button type="button" disabled={submitting} className="text-blue-800" onClick={async () => {
+                  setSubmitting(true);
+                  try { await signOutAdmin(); } finally { setChallenge(null); setCode(""); setError(null); setSubmitting(false); }
+                }}>Recommencer la connexion</button>
+              </div>
+            ) : <>
             <TextField
               id="admin-email"
               label="Adresse e-mail"
@@ -129,8 +124,9 @@ export default function AdminLogin() {
               </div>
             </div>
 
+            </>}
             <Button type="submit" variant="primary" loading={submitting} className="mt-1 w-full">
-              {submitting ? "Vérification…" : "Se connecter"}
+              {submitting ? "Vérification…" : challenge ? "Vérifier le code" : "Se connecter"}
             </Button>
           </form>
         </div>

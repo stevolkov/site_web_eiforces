@@ -1,3 +1,4 @@
+import { verifyFileFormat } from "../security/fileFormat";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { sanitizeStorageFileName } from "../lib/validation";
@@ -163,7 +164,7 @@ async function uploadToStorage(folder: "pdf" | "covers", file: File): Promise<{ 
   const safeName = sanitizeStorageFileName(file.name);
   const path = `documents/${folder}/${new Date().toISOString().slice(0, 10)}/${makeId()}-${safeName}`;
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
-    cacheControl: "3600",
+    cacheControl: "60",
     upsert: false,
     contentType: file.type || (folder === "pdf" ? "application/pdf" : undefined),
   });
@@ -237,6 +238,8 @@ export async function createPublishedDocument(input: CreateDocumentInput): Promi
     if (coverError) throw new Error(coverError);
   }
 
+  await verifyFileFormat(input.pdfFile, "pdf");
+  if (input.coverFile) await verifyFileFormat(input.coverFile, "covers");
   const uploadedPdf = await uploadToStorage("pdf", input.pdfFile);
   let coverUrl = input.coverImageUrl ? sanitizeExternalUrl(input.coverImageUrl, "") || null : null;
   let coverPath: string | null = null;
@@ -307,6 +310,8 @@ export type UpdateDocumentInput = {
 };
 
 export async function updatePublishedDocument(input: UpdateDocumentInput): Promise<PublishedDocument> {
+  if (input.newPdfFile) await verifyFileFormat(input.newPdfFile, "pdf");
+  if (input.newCoverFile) await verifyFileFormat(input.newCoverFile, "covers");
   const existing = state.items.find((d) => d.id === input.id);
   if (!existing) throw new Error("Document introuvable.");
 
@@ -450,7 +455,7 @@ export async function deletePublishedDocument(id: string): Promise<void> {
     return;
   }
 
-  const { error } = await supabase.from("published_documents").delete().eq("id", id);
+  const { error } = await supabase.from("published_documents").delete().eq("id", id).select("id").single();
   if (error) throw new Error(`Suppression impossible : ${error.message}`);
 
   await removeFromStorage(existing.pdf_storage_path);

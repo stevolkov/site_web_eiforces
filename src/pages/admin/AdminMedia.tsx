@@ -1,3 +1,4 @@
+import { useAdminPermission } from "../../security/useAdminPermission";
 import {
   useEffect,
   useMemo,
@@ -228,6 +229,7 @@ function AssetDetailModal({
   onClose: () => void;
   onNotice: (message: string) => void;
 }) {
+  const canDelete = useAdminPermission();
   const [title, setTitle] = useState("");
   const [alt, setAlt] = useState("");
   const [caption, setCaption] = useState("");
@@ -339,7 +341,7 @@ function AssetDetailModal({
   };
 
   const handleDelete = async () => {
-    if (deleteBusy) return;
+    if (deleteBusy || !canDelete) return;
     setDeleteBusy(true);
     try {
       await deleteUnusedMediaAsset(asset.id);
@@ -494,7 +496,7 @@ function AssetDetailModal({
                 onChange={(event) => void handleReplace(event.target.files?.[0])}
               />
             </details>
-            {!referenced && usages.length === 0 && !metaDirty && (
+            {canDelete && !referenced && usages.length === 0 && !metaDirty && (
               <details>
                 <summary className="cursor-pointer text-[13px] font-medium">Autres actions</summary>
                 <Button className="mt-2" size="sm" variant="danger" disabled={busy} icon={<Trash2 />}
@@ -652,7 +654,7 @@ function AssetDetailModal({
       />
 
       <ConfirmDialog
-        open={confirmDelete}
+        open={canDelete && confirmDelete}
         title="Supprimer définitivement ce média ?"
         description="Ce média n'est utilisé sur aucune page ni référencé dans l'historique. Le fichier et ses informations seront supprimés sans possibilité de retour."
         confirmLabel="Supprimer définitivement"

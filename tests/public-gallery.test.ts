@@ -162,13 +162,13 @@ test("sélection publique : parcours complet sur le véritable module avec base 
     assert.equal(db.media_assets.find(a => a.id === "home")?.category, "originale");
   });
   await t.test("import par défaut exclu, import opt-in publié et doublon non modifié", async () => {
-    const photo = new File(["photo-1"], "photo.jpg", { type: "image/jpeg" });
+    const photo = new File([new Uint8Array([255,216,255,224,1,255,217])], "photo.jpg", { type: "image/jpeg" });
     const hidden = await library.createMediaAsset(photo);
     assert.equal(hidden.asset.show_in_public_gallery, false);
     const duplicate = await library.createMediaAsset(photo, { showInPublicGallery: true });
     assert.equal(duplicate.duplicate, true);
     assert.equal(duplicate.asset.show_in_public_gallery, false);
-    const visible = await library.createMediaAsset(new File(["photo-2"], "autre.jpg", { type: "image/jpeg" }), { showInPublicGallery: true });
+    const visible = await library.createMediaAsset(new File([new Uint8Array([255,216,255,224,2,255,217])], "autre.jpg", { type: "image/jpeg" }), { showInPublicGallery: true });
     assert.equal(visible.asset.show_in_public_gallery, true);
     await reload();
     assert.deepEqual(gallery(), [visible.asset.id]);

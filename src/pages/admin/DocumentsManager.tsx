@@ -1,3 +1,4 @@
+import { useAdminPermission } from "../../security/useAdminPermission";
 import { useRef, useState } from "react";
 import {
   Download,
@@ -80,6 +81,7 @@ export function DocumentsManager({
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<{ variant: "success" | "error"; message: string } | null>(null);
+  const canDelete = useAdminPermission();
   const [deleteTarget, setDeleteTarget] = useState<PublishedDocument | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -342,13 +344,13 @@ export function DocumentsManager({
                   <Button variant="ghost" size="sm" icon={<Pencil />} onClick={() => openEdit(doc)}>
                     Modifier
                   </Button>
-                  <Button
+                  {canDelete && <Button
                     variant="danger"
                     size="sm"
                     icon={<Trash2 />}
                     aria-label={`Supprimer ${doc.title}`}
                     onClick={() => setDeleteTarget(doc)}
-                  />
+                  />}
                 </div>
               </li>
             );
@@ -509,7 +511,7 @@ export function DocumentsManager({
       </Modal>
 
       <ConfirmDialog
-        open={deleteTarget !== null}
+        open={canDelete && deleteTarget !== null}
         title="Supprimer ce document PDF ?"
         description={
           deleteTarget

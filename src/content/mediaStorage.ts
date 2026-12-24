@@ -1,3 +1,4 @@
+import { verifyFileFormat } from "../security/fileFormat";
 import { supabase } from "../lib/supabase";
 import { sanitizeStorageFileName } from "../lib/validation";
 
@@ -17,11 +18,12 @@ function makeId(): string {
 export async function uploadMediaFile(file: File): Promise<UploadedMedia> {
   if (!supabase) throw new Error("Supabase n'est pas configuré : téléversement impossible.");
 
+  await verifyFileFormat(file, "library");
   const safeName = sanitizeStorageFileName(file.name);
   const path = `${new Date().toISOString().slice(0, 10)}/${makeId()}-${safeName}`;
 
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
-    cacheControl: "3600",
+    cacheControl: "60",
     upsert: false,
     contentType: file.type || undefined,
   });

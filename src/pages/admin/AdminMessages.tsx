@@ -1,3 +1,4 @@
+import { useAdminPermission } from "../../security/useAdminPermission";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -73,6 +74,7 @@ export default function AdminMessages() {
   const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [busyStatus, setBusyStatus] = useState<string | null>(null);
+  const canDelete = useAdminPermission();
   const [pendingDelete, setPendingDelete] = useState<DeleteTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -162,10 +164,10 @@ export default function AdminMessages() {
   };
 
   const removeRow = async () => {
-    if (!pendingDelete || !supabase || deleting) return;
+    if (!canDelete || !pendingDelete || !supabase || deleting) return;
     setDeleting(true);
     setError(null);
-    const { error: deleteError } = await supabase.from(pendingDelete.table).delete().eq("id", pendingDelete.id);
+    const { error: deleteError } = await supabase.from(pendingDelete.table).delete().eq("id", pendingDelete.id).select("id").single();
     if (deleteError) {
       setError(`Suppression impossible : ${deleteError.message}`);
       setDeleting(false);
@@ -371,7 +373,7 @@ export default function AdminMessages() {
                         >
                           {unread ? "Marquer lu" : "Marquer non lu"}
                         </Button>
-                        <button
+                        {canDelete && <button
                           type="button"
                           className="adm-icon-btn adm-icon-danger"
                           onClick={() =>
@@ -386,7 +388,7 @@ export default function AdminMessages() {
                           title="Supprimer"
                         >
                           <Trash2 />
-                        </button>
+                        </button>}
                       </div>
                     </div>
                     <p className="mt-3 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-ink-700">
@@ -445,7 +447,7 @@ export default function AdminMessages() {
                         >
                           {unread ? "Marquer lu" : "Marquer non lu"}
                         </Button>
-                        <button
+                        {canDelete && <button
                           type="button"
                           className="adm-icon-btn adm-icon-danger"
                           onClick={() =>
@@ -460,7 +462,7 @@ export default function AdminMessages() {
                           title="Supprimer"
                         >
                           <Trash2 />
-                        </button>
+                        </button>}
                       </div>
                     </div>
                     {item.details && (
@@ -505,7 +507,7 @@ export default function AdminMessages() {
                     </Badge>
                   </p>
                 </div>
-                <button
+                {canDelete && <button
                   type="button"
                   className="adm-icon-btn adm-icon-danger"
                   onClick={() =>
@@ -520,7 +522,7 @@ export default function AdminMessages() {
                   title="Supprimer"
                 >
                   <Trash2 />
-                </button>
+                </button>}
               </li>
             ))}
           </ul>
@@ -528,7 +530,7 @@ export default function AdminMessages() {
       </section>
 
       <ConfirmDialog
-        open={pendingDelete !== null}
+        open={canDelete && pendingDelete !== null}
         title={pendingDelete ? `Supprimer ${pendingDelete.kind === "Abonné" ? "cet abonné" : "cet élément"} ?` : "Supprimer ?"}
         description={
           pendingDelete ? (

@@ -1,0 +1,317 @@
+[
+  {
+    "name": "deploy/nginx.conf.example",
+    "before": [
+      "475af0bcef4b765f0a4418d8ae1eb147e8b10cdbc64dc6ee0ef842df2e0bd377",
+      "aee10c80b26404cb26d17ef177015efb4719a79020ce083fc8af1b0c20234b6a"
+    ],
+    "after": "475af0bcef4b765f0a4418d8ae1eb147e8b10cdbc64dc6ee0ef842df2e0bd377"
+  },
+  {
+    "name": "docs/admin/LOT03.md",
+    "before": [
+      "367d78f0ee8ca4b5e2d91e9c2a8e0a4ebe9d76e9c317740a1d1702d3a369ce91",
+      "ab65df5303efe61fa5bb8262aade838fe5f19c2f1b499fe6b4015767e7b77fde"
+    ],
+    "after": null
+  },
+  {
+    "name": "server/check-media.mjs",
+    "before": [
+      "a9d5ea1084b6a252d23834e3a2f36fa78ae305aee6680865be30e7ecbf39ebd5"
+    ],
+    "after": null
+  },
+  {
+    "name": "server/editorial-paths.json",
+    "before": [
+      "d0fb4bc4d2d0276839668ed2a0f45e6112b4c46abf7f27aaf01d82b7aa0ebe62"
+    ],
+    "after": null
+  },
+  {
+    "name": "server/media.mjs",
+    "before": [
+      "147e916804e97210c5bbe70f372ed8f467aa6fc0d5cd4204d4b13aa2b322e85e"
+    ],
+    "after": null
+  },
+  {
+    "name": "src/content/documentsStore.ts",
+    "before": [
+      "3c0fed1884326e1a69b95d30fb7019cce38f2c4c4a072f873be743750b8feb8d",
+      "d63610e1d8b6a496af4d622a0cfcd65c18cb6f2b7cad460b49a0c4b13c563c43"
+    ],
+    "after": "40a54453e4f5b0888e19fd3087f39f2800b62dddb2cee26ad5c2e1e6dae79de3"
+  },
+  {
+    "name": "src/content/mediaLibrary.ts",
+    "before": [
+      "1a79969efc6e0beda7d374eb98aa40cfbc9810d1e52441c95f1dbfbbb3ba9265",
+      "2e34ecfb35bb6edea80822271edb2df9551b1a4dcbc6ce0e0b3ca480c9265049",
+      "5a7b62ad7f32f0a2711623b507d58ce402064c87f9df399d1a7daaba98525418"
+    ],
+    "after": "6ed5673080db44d785c0a006fbd369a36eab52efacb7d70ee05b463dc086faa1"
+  },
+  {
+    "name": "src/content/mediaStorage.ts",
+    "before": [
+      "1b9db9be554ac0506853e750a4299c05e02fab45cb3c512c118a2c8ece69bb05",
+      "3a8ab29283f7a6615f05891734febd5f7b29b774722821cc5ada87e6c2bb5f0f"
+    ],
+    "after": "c96f819c9376fe6ee13730287864e91550dca5a685423576d8c1ff2a5dbdb47e"
+  },
+  {
+    "name": "src/content/site.ts",
+    "before": [
+      "4069620090640e10921acfc202a711cec7c920afe2b4e14c71a89e98056e08c3",
+      "75d41c5ef70ce558cbe944733f3af09634bbc456c40ea338341c19f8443ef4da"
+    ],
+    "after": "4069620090640e10921acfc202a711cec7c920afe2b4e14c71a89e98056e08c3"
+  },
+  {
+    "name": "src/content/siteImages.ts",
+    "before": [
+      "8bd1f458e928331c95d56ba1ba657111bddd04ba7032383c2454854b18fbecf3",
+      "b9e0b6f3aaaa0ce5b32f14f4189d381d6dc0b5855cca5f5b629ba27bab81e638"
+    ],
+    "after": "b9e0b6f3aaaa0ce5b32f14f4189d381d6dc0b5855cca5f5b629ba27bab81e638"
+  },
+  {
+    "name": "src/content/store.ts",
+    "before": [
+      "3be14bd91d31025f25968cf597273085514eb46558071d084fa6ed99af0f968a",
+      "7feb68749656a5d4fc005262f6da994d254d4b5c54dda98285679f1f43ec5b9d"
+    ],
+    "after": "3be14bd91d31025f25968cf597273085514eb46558071d084fa6ed99af0f968a"
+  },
+  {
+    "name": "src/lib/forms.ts",
+    "before": [
+      "115ecff0d19d2a2a4d803f96fe0b402b3fdf92f69b65ed0299103c99aa2e9111",
+      "b6de6cfe27195d5431fa73796a28ff8330498520e823aa8fe939baadde9e59df"
+    ],
+    "after": "b6de6cfe27195d5431fa73796a28ff8330498520e823aa8fe939baadde9e59df"
+  },
+  {
+    "name": "src/pages/MediathequePage.tsx",
+    "before": [
+      "d7084c8a351a2d0e34c8d32549b9844e1633990117cfe0226c3f0f9623d793d7",
+      "df8b2216a13514b0f07764c4a58d02692a228d1eeae02d0448ab74221b5b7905"
+    ],
+    "after": "df8b2216a13514b0f07764c4a58d02692a228d1eeae02d0448ab74221b5b7905"
+  },
+  {
+    "name": "src/pages/admin/AdminContent.tsx",
+    "before": [
+      "5ee264b9867db0015d3f11d692b59f524bc0f0f8b86ecd822914cd6f69c8b091",
+      "7b733ae0778f9a842982208a6207f38ed0158c4f7f510ee6218624c4b2e01b0e",
+      "7ecaa5f69b64abf01563c2e09ab68f8a44baa00cfdd2896e06b0eb45863b897f"
+    ],
+    "after": "7ecaa5f69b64abf01563c2e09ab68f8a44baa00cfdd2896e06b0eb45863b897f"
+  },
+  {
+    "name": "src/pages/admin/AdminLayout.tsx",
+    "before": [
+      "5b064db80948b70874342fd551f58b44084a51f9dcc1d5535b7a7fcdb5dba092",
+      "e86142c196cb807379645014a540d8c751aa910a523f7fa5104252e95290ac0d"
+    ],
+    "after": "6671f91285c6679e8af70cb55cf8c8fa7b717882fa8eadefea2507cdc9c61cef"
+  },
+  {
+    "name": "src/pages/admin/AdminLogin.tsx",
+    "before": [
+      "a2ba44d6fe4d6adfe20969e842c93cea656015220479e9bf49751e178712dd53",
+      "fd36e11b4b1a14af85df4d6f3270d4a680385e4b9a7fa6db168fa8b89bc2ec39"
+    ],
+    "after": "0f1f8f5d4982f2f402ba0c6e6828e7b0cb9306307ff2f5fc830c4cd8662e948a"
+  },
+  {
+    "name": "src/pages/admin/AdminMedia.tsx",
+    "before": [
+      "9e59dc26df6072f5f5bfc0d7eb0a129616eb4af096ee6f370467c570e36b95d2",
+      "b56835ac4a07c7a505977ddde20902d137f9a3adcd70355bc7c553e95d9c38f7",
+      "c52ab3ca5b6191f48c13ccd1513baf1c5657eefecd2673405f9f20df992ea602"
+    ],
+    "after": "c52ab3ca5b6191f48c13ccd1513baf1c5657eefecd2673405f9f20df992ea602"
+  },
+  {
+    "name": "src/pages/admin/AdminMessages.tsx",
+    "before": [
+      "0bfafc9607e135b54303cf47d9307d18f099b9983727c1a00d5c7416de475925",
+      "f2ac7b7fe5ee5359184843ea67ecbba05108ae32a3bcc70620c82fd3ea371c8b"
+    ],
+    "after": "f2ac7b7fe5ee5359184843ea67ecbba05108ae32a3bcc70620c82fd3ea371c8b"
+  },
+  {
+    "name": "src/pages/admin/AdminUsers.tsx",
+    "before": [
+      "93370fd4caa5587b63b5190a0317cc5aff5532ae2b5094a2a0c18d102a415b89",
+      "ba0f813aab1a34ec06eebe2c3e2f1013b829584d6af7fa29c4b9ea719f7e29c8"
+    ],
+    "after": "390526c0f6dc8eaaf2918c56231c4a9abcf30db1ebb0ece53cc15541f6887b74"
+  },
+  {
+    "name": "src/pages/admin/DocumentsManager.tsx",
+    "before": [
+      "82b002c9fd7deb0b1b82234ceef7c9f560a31992ec800444f3c9c340e16e1a41",
+      "fd9e6aaa555f1398c4271b47f5d205df7fd770638c835e5810436cb8a830a2a1"
+    ],
+    "after": "d8e37fd4765b21ccf32ea5cb1918d15d2afadb63d96091f48d1115516844ed6c"
+  },
+  {
+    "name": "src/pages/admin/MediaPicker.tsx",
+    "before": [
+      "83b8853159b3e8db768c3cec4cc9ed6bc266f5b36528731d2781d280c4f15b37",
+      "e346694ceb796a0d73561e5fbbe3adbe7c4523f3b19c15ee580ac6565e9f1b7e"
+    ],
+    "after": "e346694ceb796a0d73561e5fbbe3adbe7c4523f3b19c15ee580ac6565e9f1b7e"
+  },
+  {
+    "name": "src/security/MediaPreviews.tsx",
+    "before": [
+      "83b49f34882991a27e6f827abeda638a4521b6cf64e51634e929183cb6f19a24"
+    ],
+    "after": null
+  },
+  {
+    "name": "src/security/auth.ts",
+    "before": [
+      "b6aec2e99d8b0ffc0f594c49356efc38bee73ea9ef5a64ddfd033ce110d08859",
+      "c41849777cdac7de6a126fa1c99b18ede4ce37eb0839cc69dff5fcec7081331e"
+    ],
+    "after": "19951d17d19f53d24b69b1747848dfd9eebf1e1ff13e88a93df62ed43e97253f"
+  },
+  {
+    "name": "src/security/fileFormat.ts",
+    "before": [],
+    "after": "4109472f7f022eec83ea916281d17d27ce1a4a374d72ac03dbd92895607b72a6"
+  },
+  {
+    "name": "src/security/mediaAccess.ts",
+    "before": [
+      "7159da0b5d93277bc2c64574236148bab19722072e7abce8cb846f7dfdb360f5"
+    ],
+    "after": null
+  },
+  {
+    "name": "src/security/scannedUpload.ts",
+    "before": [
+      "a50d3e1fc5023851130d6fff6f54dd1c980acc1943959b11e9f244d7d327c466"
+    ],
+    "after": null
+  },
+  {
+    "name": "src/security/useAdminPermission.ts",
+    "before": [
+      "dd5306a0d83b931c8c5ad8425d8f5777815a2b1a39e0d8d40d4a06a26a9677cc",
+      "ef896c2512660e1234f0c9ed469ede6f9934872e4ca8aa4e67aee12f22746e27"
+    ],
+    "after": "ef896c2512660e1234f0c9ed469ede6f9934872e4ca8aa4e67aee12f22746e27"
+  },
+  {
+    "name": "supabase/migrations/20261230000000_lot03_media_delete_guard.sql",
+    "before": [
+      "252730582098c9e00dbb19efa1011284e1f140ded345761dbbf103bed6610ced"
+    ],
+    "after": null
+  },
+  {
+    "name": "supabase/migrations/20261230010000_lot03_access.sql",
+    "before": [
+      "12ba311e10d42b24d2e4776f07f3f87f28f5470a94635a3ef0015528828bf7e0"
+    ],
+    "after": null
+  },
+  {
+    "name": "supabase/migrations/20261230020000_lot03_forms.sql",
+    "before": [
+      "e37ea1d1784955fc54f2cc2cbf5744c14ad619f586db632ea3e88ad806a47fb3"
+    ],
+    "after": null
+  },
+  {
+    "name": "supabase/migrations/20261230030000_lot03_media_access.sql",
+    "before": [
+      "f5f239bd8b58983d1bacd55a94d2316fafcb50bed3b128fd7922a540864251bb"
+    ],
+    "after": null
+  },
+  {
+    "name": "supabase/migrations/20261230040000_lot03_private_bucket.sql",
+    "before": [
+      "6c72b0b9d33bfc5df553a4b2dd306892e6f52cd1ef45a595e0e8ee171c9b3ff8"
+    ],
+    "after": null
+  },
+  {
+    "name": "tests/lot03-db.mjs",
+    "before": [
+      "f3dbd089d3300e58af29072efc605507d86ed668ce2a235773508de8ee6c88fd"
+    ],
+    "after": null
+  },
+  {
+    "name": "tests/lot03-manual.md",
+    "before": [
+      "2a516291dfb4d6e4c65d4502ce7f29187e17eab03a4e87902757884ee2ac2984",
+      "9cbd5191424abc36861c72fdcf55227b6be972753188cd44b8321cb38e86de37"
+    ],
+    "after": null
+  },
+  {
+    "name": "tests/lot03-media.test.mjs",
+    "before": [
+      "d9e9e421fbc00211b828fd541b7a28199f17b3117ab189cb8f8db79c111ef3dc"
+    ],
+    "after": null
+  },
+  {
+    "name": "tests/lot03-preflight.test.mjs",
+    "before": [
+      "7e861e9e7473a235a554d7c3ec79826fe230195225eb7267e4d951d0db416761"
+    ],
+    "after": null
+  },
+  {
+    "name": "tests/lot03-ui.py",
+    "before": [
+      "5807991a0aa989809ad674e6227c3ffb9d6bfd5a45c79977b20a985cf6234a1d"
+    ],
+    "after": null
+  },
+  {
+    "name": "tests/lot04-ui.py",
+    "before": [],
+    "after": "490d15dee578060bae8431d5c7a38f5dcf17b666c8c354421ccdc3fb70d4a4f1"
+  },
+  {
+    "name": "tests/lot04.test.ts",
+    "before": [],
+    "after": "b19cdf47878381902e87f3db72603245cfd8c91807e97688f2e2b7bdf15686a0"
+  },
+  {
+    "name": "tests/media-lot02.sql",
+    "before": [
+      "8b4988f4849c55db2c54bf37af36e3c56afed6890628b05a1d9388a55dcb1b69",
+      "b70cf6609c29e31be645763f90053812b963cdc6baf050265b375be4a1a38f97"
+    ],
+    "after": "8b4988f4849c55db2c54bf37af36e3c56afed6890628b05a1d9388a55dcb1b69"
+  },
+  {
+    "name": "tests/public-gallery.test.ts",
+    "before": [
+      "23681576bb0011081d1db6ff5d0ce9ff05ad23667e331a476151fa11c095d0a9",
+      "a0ab2a8c4b94d82253ba6a0a46d3db1f7c29afb5b40469eebb85244d93a1e277"
+    ],
+    "after": "e5e60776d343be85e09b41f639d400c096d6dc1ef49f0e24d769e63fb2c28649"
+  },
+  {
+    "name": "vite.config.ts",
+    "before": [
+      "211b5ed1cddf4ba6b8303f3f34a68d85e703d2e6ee17dc1c7c36b247cdf3c450",
+      "9b8d9b69bcb07383128994eace9c2d1a7fe84a99e56941e7fd88da4a6a9b580e"
+    ],
+    "after": "211b5ed1cddf4ba6b8303f3f34a68d85e703d2e6ee17dc1c7c36b247cdf3c450"
+  }
+]

@@ -122,7 +122,7 @@ export default function AdminUsers() {
     const { error: updateError } = await supabase
       .from("profiles")
       .update({ role: nextRole, updated_at: new Date().toISOString() })
-      .eq("id", profile.id);
+      .eq("id", profile.id).select("id").single();
     setSaving(false);
     if (updateError) {
       setPendingRole(null);

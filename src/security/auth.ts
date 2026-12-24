@@ -13,14 +13,6 @@ export type AdminProfile = {
   role: StaffRole;
 };
 
-export type AdminLoginResult =
-  | { ok: true; profile: AdminProfile }
-  | {
-      ok: false;
-      reason: "not_configured" | "invalid" | "not_admin" | "network";
-      code?: string;
-      message?: string;
-    };
 
 export function isAdminAuthConfigured(): boolean {
   return isSupabaseConfigured && Boolean(supabase);
@@ -43,49 +35,49 @@ async function fetchProfile(userId: string): Promise<AdminProfile | null> {
   return { id: profile.id, email: profile.email, username: profile.username, role: profile.role };
 }
 
-export async function signInAdmin(email: string, password: string): Promise<AdminLoginResult> {
-  if (!supabase) return { ok: false, reason: "not_configured" };
+export type Challenge = { id: string };
+const idleLimit = 30 * 60 * 1000;
+const activityKey = (id: string) => "eiforces:admin:last-activity:" + id;
+function remember(id: string) {
+  try { localStorage.setItem(activityKey(id), String(Date.now())); } catch { /* Mode privé */ }
+}
 
-  const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-  const cleanPassword = typeof password === "string" ? password : "";
-  if (!cleanEmail || !cleanPassword) return { ok: false, reason: "invalid" };
+function lastActivity(id: string) {
+  try { return Number(localStorage.getItem(activityKey(id))) || 0; } catch { return 0; }
+}
 
+export async function signInAdmin(email: string, password: string): Promise<Challenge | null> {
+  if (!supabase) throw new Error("Connexion non configurée.");
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+  if (error || !data.user) throw new Error("Vérifiez vos identifiants ou patientez avant de réessayer.");
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: cleanEmail,
-      password: cleanPassword,
-    });
-    if (error || !data.user) {
-      return {
-        ok: false,
-        reason: "invalid",
-        code: error?.code,
-        message: error?.message,
-      };
-    }
-
-    const profile = await fetchProfile(data.user.id);
-    if (!profile) {
-      await supabase.auth.signOut();
-      return {
-        ok: false,
-        reason: "not_admin",
-        message: "Ce compte n'a pas le rôle administrateur ou éditeur.",
-      };
-    }
-    return { ok: true, profile };
+    if (!await fetchProfile(data.user.id)) throw new Error();
+    const verified = (data.user.factors ?? []).filter(f => f.status === "verified");
+    const active = verified.find(f => f.factor_type === "totp");
+    if (active) return { id: active.id };
+    if (verified.length) throw new Error();
+    remember(data.user.id);
+    return null;
   } catch {
-    return { ok: false, reason: "network" };
+    await signOutAdmin();
+    throw new Error("Accès refusé ou facteur de connexion indisponible. Contactez l’administrateur.");
+  }
+}
+
+export async function verifyAdmin(factorId: string, code: string): Promise<void> {
+  if (!supabase) throw new Error("Connexion impossible.");
+  const { data, error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) throw new Error("Code refusé. Vérifiez l’heure de votre téléphone et le code affiché.");
+  if (data.user) remember(data.user.id);
+  if (!await getCurrentAdmin()) {
+    await signOutAdmin();
+    throw new Error("Session refusée. Recommencez la connexion ou contactez l’administrateur.");
   }
 }
 
 export async function signOutAdmin(): Promise<void> {
   if (!supabase) return;
-  try {
-    await supabase.auth.signOut();
-  } catch {
-    // Déconnexion locale déjà effectuée par le client Supabase.
-  }
+  await supabase.auth.signOut({ scope: "local" });
 }
 
 export async function getCurrentAdmin(): Promise<AdminProfile | null> {
@@ -93,44 +85,61 @@ export async function getCurrentAdmin(): Promise<AdminProfile | null> {
   try {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return null;
-    const profile = await fetchProfile(data.user.id);
-    if (!profile) {
-      await supabase.auth.signOut();
-      return null;
+    if (data.user.factors?.some(f => f.status === "verified")) {
+      const level = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (level.error || level.data.currentLevel !== "aal2") return null;
     }
-    return profile;
-  } catch {
-    return null;
-  }
+    const previous = lastActivity(data.user.id);
+    if (previous && Date.now() - previous >= idleLimit) return null;
+    return await fetchProfile(data.user.id);
+  } catch { return null; }
 }
 
-/**
- * S'abonne aux changements de session Supabase Auth et résout le profil staff.
- * Retourne une fonction de désabonnement.
- */
 export function onAdminAuthChange(callback: (profile: AdminProfile | null) => void): () => void {
-  if (!supabase) {
-    callback(null);
-    return () => undefined;
-  }
-
-  const resolve = async (userId: string | null) => {
-    if (!userId) {
-      callback(null);
-      return;
-    }
-    const profile = await fetchProfile(userId);
-    callback(profile);
-  };
-
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-    // On diffère la requête profil pour ne pas bloquer le callback Supabase.
-    const run = () => {
-      void resolve(session?.user?.id ?? null);
-    };
-    if (typeof window !== "undefined") window.setTimeout(run, 0);
-    else run();
+  if (!supabase) return () => {};
+  let generation = 0;
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    if (event === "INITIAL_SESSION") return;
+    const change = ++generation;
+    window.setTimeout(async () => {
+      if (generation !== change) return;
+      const updated = session ? await getCurrentAdmin() : null;
+      if (generation === change) callback(updated);
+    }, 0);
   });
+  return () => { generation++; data.subscription.unsubscribe(); };
+}
 
-  return () => data.subscription.unsubscribe();
+// Verrouillage local. Le projet conserve les politiques Supabase existantes.
+export function monitorStaffSession(id: string, expired: () => void) {
+  let last = lastActivity(id) || Date.now();
+  let closed = false;
+  if (!lastActivity(id)) remember(id);
+  const check = () => {
+    if (closed) return;
+    last = Math.max(last, lastActivity(id));
+    if (Date.now() - last >= idleLimit) {
+      closed = true;
+      expired();
+      void signOutAdmin().catch(() => {});
+    }
+  };
+  const mark = (event: Event) => {
+    if (!event.isTrusted || closed) return;
+    check();
+    if (!closed && Date.now() - last > 1000) {
+      last = Date.now();
+      remember(id);
+    }
+  };
+  const events = ["pointerdown", "keydown", "wheel", "touchstart"];
+  for (const key of events) window.addEventListener(key, mark, { passive: true });
+  document.addEventListener("visibilitychange", check);
+  const timer = window.setInterval(check, 15000);
+  return () => {
+    closed = true;
+    clearInterval(timer);
+    for (const key of events) window.removeEventListener(key, mark);
+    document.removeEventListener("visibilitychange", check);
+  };
 }
