@@ -26,6 +26,7 @@ import {
   focalPointToObjectPosition,
   formatMediaSize,
   getAssetUsages,
+  isInPublicGallery,
   loadMediaLibrary,
   removeMediaSlot,
   restoreSlotFromHistory,
@@ -264,7 +265,8 @@ export function MediaPickerModal({
                         {[kindLabel(asset), dimensionsLabel(asset), formatMediaSize(asset.current?.size_bytes)].filter(Boolean).join(" · ")}
                       </p>
                       <p className="mt-1 text-[11.5px] text-ink-400">
-                        {usages > 0 ? `Utilisé sur ${usages} emplacement${usages > 1 ? "s" : ""}` : "Non utilisé"}
+                        {usages > 0 ? `${usages} emplacement${usages > 1 ? "s" : ""}` : "Aucune page"}
+                        {isInPublicGallery(asset) ? " · En galerie" : " · Hors galerie"}
                       </p>
                     </div>
                   </button>

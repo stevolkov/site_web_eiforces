@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 
 /* ─── Brouillons et enregistrement ────────────────────────────────────────── */
@@ -132,12 +131,18 @@ export function useEditorSave() {
 
 /* ─── Garde des modifications non enregistrées ────────────────────────────── */
 
-export const AdminChromeContext = createContext<{ setDirty: (dirty: boolean) => void } | null>(null);
-
-export const EditorHeaderContext = createContext<{
-  pageSelector: ReactNode;
-  previewHref?: string;
+export const AdminChromeContext = createContext<{
+  setDirty: (dirty: boolean) => void;
+  setPreview: (href: string | null) => void;
 } | null>(null);
+
+export function usePagePreview(href: string) {
+  const setPreview = useContext(AdminChromeContext)?.setPreview;
+  useEffect(() => {
+    setPreview?.(href);
+    return () => setPreview?.(null);
+  }, [href, setPreview]);
+}
 
 export function useAdminDirty(dirty: boolean) {
   const chrome = useContext(AdminChromeContext);

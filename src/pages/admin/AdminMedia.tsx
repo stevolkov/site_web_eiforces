@@ -1,13 +1,14 @@
 import {
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
   type DragEvent,
-  type RefObject,
 } from "react";
+import { useSearchParams } from "react-router-dom";
+import "./media.css";
 import {
+  SlidersHorizontal,
   Archive,
   ChevronLeft,
   ChevronRight,
@@ -35,6 +36,9 @@ import {
   formatMediaSize,
   getAssetUsages,
   isAssetReferenced,
+  isInPublicGallery,
+  mediaPlacement,
+  type MediaUsage,
   loadMediaLibrary,
   replaceMediaAssetFile,
   restoreMediaAssetVersion,
@@ -151,8 +155,22 @@ function assetMeta(asset: MediaAsset): string {
     .join(" · ");
 }
 
-function isUsed(library: MediaLibraryState, assetId: string): boolean {
-  return library.usages.some((usage) => usage.asset_id === assetId);
+function GallerySwitch({ asset, disabled, onToggle }: {
+  asset: MediaAsset;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  const visible = isInPublicGallery(asset);
+  const action = visible ? "Retirer de la médiathèque publique" : "Afficher dans la médiathèque publique";
+  if (asset.status !== "active") return <Badge tone="amber">Archivé</Badge>;
+  return (
+    <button type="button" role="switch" aria-checked={visible} disabled={disabled}
+      title={action} aria-label={`Galerie publique · ${asset.title}`}
+      className="adm-gallery-toggle" onClick={onToggle}>
+      <span className="adm-gallery-track" aria-hidden="true" />
+      {visible ? "En galerie" : "Hors galerie"}
+    </button>
+  );
 }
 
 function PageThumb({ asset, className = "h-full w-full object-cover" }: { asset: MediaAsset; className?: string }) {
@@ -197,122 +215,6 @@ function PageThumb({ asset, className = "h-full w-full object-cover" }: { asset:
   );
 }
 
-/* ─── Zone d'import multiple ──────────────────────────────────────────────── */
-
-function ImportZone({
-  importing,
-  dragActive,
-  onDragEnter,
-  onDragLeave,
-  onDragOver,
-  onDrop,
-  onBrowse,
-  inputRef,
-  onFilesSelected,
-  showInPublicGallery,
-  onShowInPublicGalleryChange,
-}: {
-  importing: { active: boolean; total: number; done: number; current: string };
-  dragActive: boolean;
-  onDragEnter: (event: DragEvent<HTMLDivElement>) => void;
-  onDragLeave: () => void;
-  onDragOver: (event: DragEvent<HTMLDivElement>) => void;
-  onDrop: (event: DragEvent<HTMLDivElement>) => void;
-  onBrowse: () => void;
-  inputRef: RefObject<HTMLInputElement | null>;
-  onFilesSelected: (files: FileList | null) => void;
-  showInPublicGallery: boolean;
-  onShowInPublicGalleryChange: (value: boolean) => void;
-}) {
-  const helpId = useId();
-  const percent = importing.total > 0 ? Math.round((importing.done / importing.total) * 100) : 0;
-
-  return (
-    <section className="adm-panel overflow-hidden" aria-labelledby="media-upload-title">
-      <div
-        onDragEnter={onDragEnter}
-        onDragLeave={onDragLeave}
-        onDragOver={onDragOver}
-        onDrop={onDrop}
-        className={`flex flex-col items-center justify-center px-5 py-7 text-center transition-colors sm:py-8 ${
-          dragActive ? "bg-[#eef4ff]" : "bg-white"
-        }`}
-      >
-        <div
-          className={`flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
-            dragActive
-              ? "border-[#b9cdfb] bg-white text-[#1739aa]"
-              : "border-[#e5e8ee] bg-[#f6f7f9] text-[#525a74]"
-          }`}
-        >
-          <Upload className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <h2 id="media-upload-title" className="mt-3 text-[16px] font-semibold text-ink-900">
-          {importing.active ? "Import en cours…" : "Ajouter des fichiers"}
-        </h2>
-        <p id={helpId} className="mt-1 max-w-lg text-[13px] leading-relaxed text-ink-500">
-          Glissez-déposez plusieurs fichiers ici ou parcourez votre ordinateur. Formats acceptés : JPG, PNG, WEBP, GIF,
-          MP4, WEBM et PDF (20 Mo pour une image ou un document, 200 Mo pour une vidéo).
-        </p>
-
-        {importing.active && (
-          <div className="mt-4 w-full max-w-md" role="status" aria-live="polite">
-            <div className="flex items-center justify-between gap-3 text-[12.5px] text-ink-600">
-              <span className="truncate">
-                {importing.done} / {importing.total} — {importing.current}
-              </span>
-              <span className="shrink-0 font-medium">{percent} %</span>
-            </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#eceef2]">
-              <div className="h-full rounded-full bg-[#1739aa] transition-all" style={{ width: `${percent}%` }} />
-            </div>
-          </div>
-        )}
-
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Upload />}
-            loading={importing.active}
-            onClick={onBrowse}
-            aria-describedby={helpId}
-          >
-            {importing.active ? "Import en cours…" : "Choisir des fichiers"}
-          </Button>
-          <span className="text-[12px] text-ink-400">ou glisser-déposer</span>
-        </div>
-        <label className="mt-3 inline-flex max-w-lg cursor-pointer items-start gap-2 rounded-md border border-[#e5e8ee] bg-[#fafbfc] px-3 py-2 text-left text-[12.5px] text-ink-600">
-          <input
-            type="checkbox"
-            className="mt-0.5 h-4 w-4 shrink-0 accent-[#1739aa]"
-            checked={showInPublicGallery}
-            disabled={importing.active}
-            onChange={(event) => onShowInPublicGalleryChange(event.target.checked)}
-          />
-          <span>
-            <span className="font-medium text-ink-800">Afficher les fichiers importés dans la médiathèque publique</span>
-            <span className="mt-0.5 block text-[12px] text-ink-500">
-              Désactivé par défaut. Les doublons déjà présents ne sont pas modifiés.
-            </span>
-          </span>
-        </label>
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          disabled={importing.active}
-          accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.pdf,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf"
-          className="sr-only"
-          aria-hidden="true"
-          tabIndex={-1}
-          onChange={(event) => onFilesSelected(event.target.files)}
-        />
-      </div>
-    </section>
-  );
-}
-
 /* ─── Fiche détaillée d'un média ──────────────────────────────────────────── */
 
 function AssetDetailModal({
@@ -320,13 +222,11 @@ function AssetDetailModal({
   library,
   onClose,
   onNotice,
-  onError,
 }: {
   asset: MediaAsset | null;
   library: MediaLibraryState;
   onClose: () => void;
   onNotice: (message: string) => void;
-  onError: (message: string) => void;
 }) {
   const [title, setTitle] = useState("");
   const [alt, setAlt] = useState("");
@@ -340,6 +240,10 @@ function AssetDetailModal({
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState<MediaVersion | null>(null);
   const [restoreBusy, setRestoreBusy] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{type: "error" | "success"; message: string} | null>(null);
+  const onError = (message: string) => setFeedback({ type: "error", message });
   const [galleryBusy, setGalleryBusy] = useState(false);
   const replaceInputRef = useRef<HTMLInputElement>(null);
 
@@ -364,8 +268,16 @@ function AssetDetailModal({
     title.trim() !== asset.title ||
     (alt.trim() || "") !== (asset.alt_text || "") ||
     (caption.trim() || "") !== (asset.caption || "") ||
-    category !== asset.category ||
-    focal !== asset.focal_point;
+    (category.trim() || "editorial") !== (asset.category || "editorial") ||
+    focal !== (asset.focal_point || "center");
+  const busy = saving || replaceBusy || restoreBusy || archiveBusy || deleteBusy || galleryBusy;
+  const canArchive = mediaPlacement(asset, usages.length).unused;
+  const isImage = asset.kind === "photo" || asset.kind === "presse";
+  const requestClose = () => {
+    if (busy) return;
+    if (metaDirty) setDiscard(true);
+    else onClose();
+  };
 
   const saveMetadata = async () => {
     if (!metaDirty || saving) return;
@@ -383,6 +295,7 @@ function AssetDetailModal({
         focal_point: focal,
       });
       onNotice("Informations du média enregistrées.");
+      onClose();
     } catch (err) {
       onError(err instanceof Error ? err.message : "L'enregistrement des informations a échoué.");
     } finally {
@@ -401,7 +314,7 @@ function AssetDetailModal({
     setReplaceBusy(true);
     try {
       await replaceMediaAssetFile(asset.id, file, { changeNote: "Remplacement depuis la fiche média" });
-      onNotice("Nouvelle version enregistrée. Les contenus et emplacements qui utilisent ce média affichent désormais la nouvelle version.");
+      setFeedback({ type: "success", message: "Fichier remplacé sur tous ses emplacements. L’ancienne version reste accessible." });
     } catch (err) {
       onError(err instanceof Error ? err.message : "Le remplacement du fichier a échoué.");
     } finally {
@@ -411,12 +324,17 @@ function AssetDetailModal({
   };
 
   const handleArchive = async () => {
-    setConfirmArchive(false);
+    if (busy) return;
+    setArchiveBusy(true);
     try {
       await setMediaAssetStatus(asset.id, asset.status === "active" ? "archived" : "active");
       onNotice(asset.status === "active" ? "Média archivé. Il reste consultable dans les archives." : "Média restauré dans la bibliothèque active.");
+      onClose();
     } catch (err) {
       onError(err instanceof Error ? err.message : "La modification du statut a échoué.");
+    } finally {
+      setConfirmArchive(false);
+      setArchiveBusy(false);
     }
   };
 
@@ -442,7 +360,7 @@ function AssetDetailModal({
     try {
       await restoreMediaAssetVersion(asset.id, restoreTarget.id);
       setRestoreTarget(null);
-      onNotice(`Version ${restoreTarget.version_number} rétablie. Les contenus et emplacements utilisant ce média ont été mis à jour.`);
+      setFeedback({ type: "success", message: `Version ${restoreTarget.version_number} rétablie.` });
     } catch (err) {
       setRestoreTarget(null);
       onError(err instanceof Error ? err.message : "Le rétablissement de la version a échoué.");
@@ -457,11 +375,7 @@ function AssetDetailModal({
     setGalleryBusy(true);
     try {
       await setMediaPublicGallery([asset.id], next);
-      onNotice(
-        next
-          ? "Média affiché dans la médiathèque publique."
-          : "Média retiré de la médiathèque publique. Ses autres utilisations ne sont pas modifiées.",
-      );
+      setFeedback({ type: "success", message: next ? "Média ajouté à la galerie publique." : "Retiré de la galerie. Les autres pages restent inchangées." });
     } catch (err) {
       onError(
         err instanceof Error
@@ -477,40 +391,27 @@ function AssetDetailModal({
     <>
       <Modal
         open={Boolean(asset)}
-        onClose={onClose}
+        onClose={requestClose}
         title={asset.title}
         description={assetMeta(asset)}
         size="xl"
-        footer={
-          <>
-            {asset.status === "active" && (
-              <Button
-                variant={asset.show_in_public_gallery ? "secondary" : "primary"}
-                icon={asset.show_in_public_gallery ? <EyeOff /> : <Eye />}
-                loading={galleryBusy}
-                onClick={() => void handleGalleryToggle()}
-              >
-                {asset.show_in_public_gallery
-                  ? "Retirer de la médiathèque publique"
-                  : "Afficher dans la médiathèque publique"}
+        footer={(feedback || canArchive || asset.status === "archived" || metaDirty) &&
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            {feedback && <div className="w-full">
+              <Alert variant={feedback.type} onDismiss={() => setFeedback(null)}>{feedback.message}</Alert>
+            </div>}
+            {metaDirty && <span className="text-[12px] text-[#92400e]">Modifications non enregistrées</span>}
+            {!metaDirty && (canArchive || asset.status === "archived") && (
+              <Button variant="secondary" disabled={busy} icon={canArchive ? <Archive /> : <RotateCcw />}
+                onClick={() => setConfirmArchive(true)}>
+                {canArchive ? "Archiver" : "Restaurer"}
               </Button>
             )}
-            {!referenced && usages.length === 0 && (
-              <Button variant="danger" icon={<Trash2 />} onClick={() => setConfirmDelete(true)}>
-                Supprimer définitivement
-              </Button>
+            {metaDirty && (
+              <Button className="ml-auto" variant="primary" icon={<Save />} loading={saving}
+                disabled={busy} onClick={() => void saveMetadata()}>Enregistrer</Button>
             )}
-            <Button
-              variant={asset.status === "active" ? "secondary" : "primary"}
-              icon={asset.status === "active" ? <Archive /> : <RotateCcw />}
-              onClick={() => setConfirmArchive(true)}
-            >
-              {asset.status === "active" ? "Archiver ce média" : "Restaurer dans la bibliothèque"}
-            </Button>
-            <Button variant="secondary" onClick={onClose}>
-              Fermer
-            </Button>
-          </>
+          </div>
         }
       >
         <div className="grid gap-5 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
@@ -523,20 +424,7 @@ function AssetDetailModal({
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {asset.status === "archived" ? (
-                <Badge tone="amber">Archivé</Badge>
-              ) : usages.length > 0 ? (
-                <Badge tone="green">Utilisé</Badge>
-              ) : (
-                <Badge tone="neutral">Non utilisé</Badge>
-              )}
-              {asset.status === "active" && asset.show_in_public_gallery && (
-                <Badge tone="blue">Médiathèque publique</Badge>
-              )}
-              {asset.status === "archived" && asset.show_in_public_gallery && (
-                <Badge tone="neutral">Archivé — non affiché</Badge>
-              )}
-              <Badge tone="blue">{KIND_LABELS[asset.kind] || "Fichier"}</Badge>
+              <GallerySwitch asset={asset} disabled={busy} onToggle={() => void handleGalleryToggle()} />
               {asset.url && (asset.kind === "photo" || asset.kind === "presse" || asset.kind === "document") && (
                 <a
                   href={asset.url}
@@ -549,6 +437,11 @@ function AssetDetailModal({
                 </a>
               )}
             </div>
+            {asset.status === "active" && <p className="text-[12px] text-ink-500">
+              La visibilité en galerie est mise à jour immédiatement. Les autres pages restent inchangées.
+            </p>}
+            <details>
+              <summary className="cursor-pointer text-[13px] font-medium">Détails du fichier</summary>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-[#eef0f4] bg-[#fafbfc] px-3 py-3 text-[12.5px]">
               <div>
                 <dt className="text-ink-500">Dimensions</dt>
@@ -567,18 +460,19 @@ function AssetDetailModal({
                 <dd className="font-medium text-ink-800">{formatDate(asset.updated_at)}</dd>
               </div>
             </dl>
+            </details>
 
-            <div>
-              <h3 className="text-[13px] font-semibold text-ink-800">Remplacer le fichier</h3>
-              <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink-500">
-                Une nouvelle version est créée et l'ancienne reste consultable dans l'historique. Sa nouvelle adresse
-                est propagée automatiquement dans les contenus et les emplacements qui utilisent ce média.
+            <details>
+              <summary className="cursor-pointer text-[13px] font-medium">Remplacer le fichier</summary>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-ink-500">
+                Ce changement s’applique à tous les emplacements du média. L’ancienne version reste disponible.
               </p>
               <Button
                 size="sm"
                 variant="secondary"
                 icon={<Upload />}
                 className="mt-2"
+                disabled={busy || metaDirty}
                 loading={replaceBusy}
                 onClick={() => replaceInputRef.current?.click()}
               >
@@ -599,7 +493,14 @@ function AssetDetailModal({
                 aria-hidden="true"
                 onChange={(event) => void handleReplace(event.target.files?.[0])}
               />
-            </div>
+            </details>
+            {!referenced && usages.length === 0 && !metaDirty && (
+              <details>
+                <summary className="cursor-pointer text-[13px] font-medium">Autres actions</summary>
+                <Button className="mt-2" size="sm" variant="danger" disabled={busy} icon={<Trash2 />}
+                  onClick={() => setConfirmDelete(true)}>Supprimer définitivement</Button>
+              </details>
+            )}
           </div>
 
           <div className="space-y-5">
@@ -607,14 +508,14 @@ function AssetDetailModal({
               <h3 id="asset-info-title" className="text-[14px] font-semibold text-ink-900">
                 Informations éditoriales
               </h3>
-              <div className="mt-2 space-y-3">
+              <fieldset disabled={busy} className="mt-2 min-w-0 space-y-3">
                 <TextField label="Titre du média" value={title} maxLength={255} onChange={(event) => setTitle(event.target.value)} />
-                <TextField
+                {isImage && <TextField
                   label="Texte alternatif (accessibilité)"
                   value={alt}
                   maxLength={500}
                   onChange={(event) => setAlt(event.target.value)}
-                />
+                />}
                 <TextAreaField
                   label="Légende (facultatif)"
                   rows={2}
@@ -624,27 +525,14 @@ function AssetDetailModal({
                 />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <TextField label="Catégorie" value={category} maxLength={80} onChange={(event) => setCategory(event.target.value)} />
-                  <SelectField
+                  {isImage && <SelectField
                     label="Cadrage"
                     value={focal}
                     options={FOCAL_OPTIONS}
                     onChange={(event) => setFocal(event.target.value as MediaFocalPoint)}
-                  />
+                  />}
                 </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    icon={<Save />}
-                    loading={saving}
-                    disabled={!metaDirty}
-                    onClick={() => void saveMetadata()}
-                  >
-                    Enregistrer les informations
-                  </Button>
-                  {metaDirty && <span className="text-[12px] text-[#92400e]">Modifications non enregistrées</span>}
-                </div>
-              </div>
+              </fieldset>
             </section>
 
             <section aria-labelledby="asset-usages-title">
@@ -653,7 +541,7 @@ function AssetDetailModal({
               </h3>
               {usages.length === 0 ? (
                 <p className="mt-1.5 text-[12.5px] text-ink-500">
-                  Ce média n'est utilisé sur aucune page du site pour le moment.
+                  {isInPublicGallery(asset) ? "Visible uniquement dans la galerie publique." : "Aucun emplacement sur les pages."}
                 </p>
               ) : (
                 <ul className="mt-2 space-y-1.5">
@@ -673,10 +561,8 @@ function AssetDetailModal({
               )}
             </section>
 
-            <section aria-labelledby="asset-versions-title">
-              <h3 id="asset-versions-title" className="text-[14px] font-semibold text-ink-900">
-                Versions du fichier ({versions.length})
-              </h3>
+            <details>
+              <summary className="cursor-pointer text-[13px] font-medium">Versions du fichier ({versions.length})</summary>
               <ul className="mt-2 space-y-2">
                 {versions.map((version) => {
                   const current = version.id === asset.current_version_id;
@@ -713,6 +599,7 @@ function AssetDetailModal({
                           size="sm"
                           variant="secondary"
                           icon={<RotateCcw />}
+                          disabled={busy || metaDirty}
                           onClick={() => setRestoreTarget(version)}
                         >
                           Rétablir
@@ -722,13 +609,11 @@ function AssetDetailModal({
                   );
                 })}
               </ul>
-            </section>
+            </details>
 
             {historyEntries.length > 0 && (
-              <section aria-labelledby="asset-history-title">
-                <h3 id="asset-history-title" className="text-[14px] font-semibold text-ink-900">
-                  Historique des emplacements
-                </h3>
+              <details>
+                <summary className="cursor-pointer text-[13px] font-medium">Historique des emplacements</summary>
                 <ul className="mt-2 space-y-1.5">
                   {historyEntries.map((entry) => (
                     <li key={entry.id} className="rounded-md border border-[#eef0f4] bg-white px-3 py-2 text-[12.5px]">
@@ -740,19 +625,24 @@ function AssetDetailModal({
                     </li>
                   ))}
                 </ul>
-              </section>
+              </details>
             )}
           </div>
         </div>
       </Modal>
+      <ConfirmDialog open={discard} title="Abandonner les modifications ?"
+        description="Les informations non enregistrées seront perdues. Les actions déjà effectuées sur la galerie sont conservées."
+        confirmLabel="Abandonner" cancelLabel="Continuer à modifier" tone="danger"
+        onCancel={() => setDiscard(false)} onConfirm={onClose} />
 
       <ConfirmDialog
         open={confirmArchive}
+        loading={archiveBusy}
         title={asset.status === "active" ? "Archiver ce média ?" : "Restaurer ce média ?"}
         description={
           asset.status === "active"
             ? "Le média sera masqué de la bibliothèque active et conservé dans les archives. Les pages du site ne sont pas modifiées."
-            : "Le média retrouvera la bibliothèque active et pourra être réutilisé."
+            : "Le média reviendra dans la bibliothèque sans être publié dans la galerie."
         }
         confirmLabel={asset.status === "active" ? "Archiver" : "Restaurer"}
         cancelLabel="Annuler"
@@ -792,7 +682,19 @@ function AssetDetailModal({
 
 export default function AdminMedia() {
   const library = useMediaLibraryState();
-  const [tab, setTab] = useState<MediaTab>("all");
+  const [params, setParams] = useSearchParams();
+  const views = { galerie: "public", pages: "used", libres: "unused", archives: "archives" } as const;
+  const tab: MediaTab = Object.entries(views).find(([key]) => key === params.get("vue"))?.[1] ?? "all";
+  const setTab = (value: MediaTab) => {
+    const key = Object.entries(views).find(([, id]) => id === value)?.[0];
+    const next = new URLSearchParams(params);
+    if (key) next.set("vue", key);
+    else next.delete("vue");
+    setParams(next, { replace: true });
+  };
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [pending, setPending] = useState<File[]>([]);
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -825,11 +727,11 @@ export default function AdminMedia() {
 
   useEffect(() => {
     setPage(1);
-  }, [tab, query, kindFilter, categoryFilter, pageFilter, periodFilter, sort, view]);
+  }, [tab, query, kindFilter, categoryFilter, pageFilter, periodFilter, sort]);
 
   useEffect(() => {
     setBulkSelection([]);
-  }, [tab, query, kindFilter, categoryFilter, pageFilter, periodFilter]);
+  }, [tab, query, kindFilter, categoryFilter, pageFilter, periodFilter, sort, page]);
 
   const showNotice = (message: string) => {
     setNotice(message);
@@ -843,8 +745,22 @@ export default function AdminMedia() {
 
   const activeAssets = useMemo(() => library.assets.filter((asset) => asset.status === "active"), [library.assets]);
   const archivedAssets = useMemo(() => library.assets.filter((asset) => asset.status === "archived"), [library.assets]);
-  const usedCount = useMemo(() => activeAssets.filter((asset) => isUsed(library, asset.id)).length, [activeAssets, library]);
-  const publicCount = useMemo(() => activeAssets.filter((asset) => asset.show_in_public_gallery).length, [activeAssets]);
+  const usagesByAsset = useMemo(() => {
+    const map = new Map<string, MediaUsage[]>();
+    for (const usage of library.usages) {
+      const uses = map.get(usage.asset_id) ?? [];
+      uses.push(usage);
+      map.set(usage.asset_id, uses);
+    }
+    return map;
+  }, [library.usages]);
+  const placement = useMemo(() => new Map(activeAssets.map(asset =>
+    [asset.id, mediaPlacement(asset, usagesByAsset.get(asset.id)?.length ?? 0)]
+  )), [activeAssets, usagesByAsset]);
+  const counts = Array.from(placement.values());
+  const usedCount = counts.filter(item => item.onPages).length;
+  const unusedCount = counts.filter(item => item.unused).length;
+  const publicCount = counts.filter(item => item.gallery).length;
 
   const categories = useMemo(() => {
     const values = new Set<string>();
@@ -869,20 +785,16 @@ export default function AdminMedia() {
     const days = periodFilter === "all" ? null : Number(periodFilter);
     const referenceDate = (asset: MediaAsset) => new Date(asset.created_at).getTime();
 
-    const usageCount = (asset: MediaAsset) => library.usages.filter((usage) => usage.asset_id === asset.id).length;
+    const usageCount = (asset: MediaAsset) => usagesByAsset.get(asset.id)?.length ?? 0;
 
     const list = source.filter((asset) => {
-      if (tab === "public" && !asset.show_in_public_gallery) return false;
-      if (tab === "used" && !isUsed(library, asset.id)) return false;
-      if (tab === "unused" && isUsed(library, asset.id)) return false;
+      const use = placement.get(asset.id);
+      if (tab === "public" && !use?.gallery) return false;
+      if (tab === "used" && !use?.onPages) return false;
+      if (tab === "unused" && !use?.unused) return false;
       if (kindFilter !== "all" && asset.kind !== kindFilter) return false;
       if (categoryFilter !== "all" && asset.category !== categoryFilter) return false;
-      if (pageFilter !== "all") {
-        const onPage = library.usages.some(
-          (usage) => usage.asset_id === asset.id && (usage.page_key || "") === pageFilter,
-        );
-        if (!onPage) return false;
-      }
+      if (pageFilter !== "all" && !usagesByAsset.get(asset.id)?.some(usage => usage.page_key === pageFilter)) return false;
       if (days !== null && !Number.isNaN(days)) {
         if (now - referenceDate(asset) > days * 24 * 60 * 60 * 1000) return false;
       }
@@ -902,7 +814,7 @@ export default function AdminMedia() {
       if (sort === "most_used") return usageCount(b) - usageCount(a);
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [activeAssets, archivedAssets, categoryFilter, kindFilter, library, pageFilter, periodFilter, query, sort, tab]);
+  }, [activeAssets, archivedAssets, categoryFilter, kindFilter, placement, usagesByAsset, pageFilter, periodFilter, query, sort, tab]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
@@ -910,10 +822,15 @@ export default function AdminMedia() {
   const selected = selectedId ? library.assets.find((asset) => asset.id === selectedId) ?? null : null;
   const recentHistory = useMemo(() => library.history.slice(0, 15), [library.history]);
 
-  const importFiles = async (files: FileList | File[] | null) => {
-    if (!files || importing.active) return;
-    const list = Array.from(files);
-    if (list.length === 0) return;
+  const closeImport = () => {
+    setPending([]);
+    setDragActive(false);
+    setImportToPublicGallery(false);
+    setImportOpen(false);
+  };
+  const importFiles = async () => {
+    if (importing.active || !pending.length) return;
+    const list = pending;
     setError(null);
     setNotice(null);
 
@@ -924,14 +841,11 @@ export default function AdminMedia() {
       if (validation.ok) valid.push(file);
       else rejected.push(validation.message);
     });
-    if (rejected.length > 0) {
-      setError(`Fichiers refusés : ${rejected.slice(0, 3).join(" ")}${rejected.length > 3 ? " (et autres)" : ""}`);
-    }
-    if (valid.length === 0) {
-      if (fileInputRef.current) fileInputRef.current.value = "";
+    if (!valid.length) {
+      closeImport();
+      setError(`Fichiers refusés : ${rejected.slice(0, 3).join(" ")}`);
       return;
     }
-
     const showImportedInPublicGallery = importToPublicGallery;
     setImporting({ active: true, total: valid.length, done: 0, current: valid[0].name });
     let imported = 0;
@@ -953,8 +867,7 @@ export default function AdminMedia() {
       setImporting({ active: true, total: valid.length, done: index + 1, current: file.name });
     }
     setImporting({ active: false, total: 0, done: 0, current: "" });
-    setImportToPublicGallery(false);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    closeImport();
 
     if (imported > 0 || duplicates > 0) {
       const parts: string[] = [];
@@ -976,7 +889,10 @@ export default function AdminMedia() {
     event.preventDefault();
     event.stopPropagation();
     setDragActive(false);
-    void importFiles(event.dataTransfer.files);
+    if (!importing.active && event.dataTransfer.files.length) {
+      setPending(Array.from(event.dataTransfer.files));
+      setImportOpen(true);
+    }
   };
 
   const resetFilters = () => {
@@ -994,10 +910,10 @@ export default function AdminMedia() {
     );
   };
 
-  const handleBulkGallery = async (show: boolean) => {
+  const handleBulkGallery = async (show: boolean, ids: string[]) => {
     if (bulkBusy) return;
     const targets = library.assets.filter(
-      (asset) => bulkSelection.includes(asset.id) && asset.status === "active",
+      (asset) => ids.includes(asset.id) && asset.status === "active" && isInPublicGallery(asset) !== show,
     );
     if (targets.length === 0) {
       setBulkSelection([]);
@@ -1036,17 +952,23 @@ export default function AdminMedia() {
 
   const filterTabs: UnderlineTab<MediaTab>[] = [
     { id: "all", label: "Tous", count: activeAssets.length, icon: FolderOpen },
-    { id: "public", label: "Médiathèque publique", count: publicCount, icon: Eye },
-    { id: "used", label: "Utilisés", count: usedCount },
-    { id: "unused", label: "Inutilisés", count: activeAssets.length - usedCount },
-    { id: "archives", label: "Archives & historique", count: archivedAssets.length, icon: Archive },
+    { id: "public", label: "Galerie publique", count: publicCount, icon: Eye },
+    { id: "used", label: "Sur les pages", count: usedCount },
+    { id: "unused", label: "Sans utilisation", count: unusedCount },
+    { id: "archives", label: "Archives", count: archivedAssets.length, icon: Archive },
   ];
 
+  const extraFilters = [categoryFilter, pageFilter, periodFilter].filter(value => value !== "all").length;
+  const selectedOnPage = pageItems.filter(item => bulkSelection.includes(item.id));
+  const allOnPage = pageItems.length > 0 && selectedOnPage.length === pageItems.length;
+  const canAdd = selectedOnPage.filter(item => !isInPublicGallery(item)).length;
+  const canRemove = selectedOnPage.length - canAdd;
   const hasFilters =
     query.trim() !== "" || kindFilter !== "all" || categoryFilter !== "all" || pageFilter !== "all" || periodFilter !== "all";
 
   return (
-    <div className="space-y-5">
+    <div>
+      {(error || notice) && <div className="adm-media-alerts">
       {error && (
         <Alert variant="error" onDismiss={() => setError(null)}>
           {error}
@@ -1058,55 +980,71 @@ export default function AdminMedia() {
         </Alert>
       )}
 
-      <ImportZone
-        importing={importing}
-        dragActive={dragActive}
-        onDragEnter={(event) => {
-          event.preventDefault();
-          if (!importing.active) setDragActive(true);
-        }}
-        onDragLeave={() => setDragActive(false)}
-        onDragOver={(event) => event.preventDefault()}
-        onDrop={handleDrop}
-        onBrowse={() => {
-          if (!importing.active) fileInputRef.current?.click();
-        }}
-        inputRef={fileInputRef}
-        onFilesSelected={(files) => void importFiles(files)}
-        showInPublicGallery={importToPublicGallery}
-        onShowInPublicGalleryChange={setImportToPublicGallery}
-      />
+      </div>}
 
-      <section className="adm-panel overflow-hidden" aria-labelledby="media-list-title">
-        <div className="flex flex-col gap-3 px-4 pb-2 pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div>
-            <h2 id="media-list-title" className="text-[16px] font-semibold text-ink-900">
-              Bibliothèque de médias
-            </h2>
-            <p className="mt-0.5 text-[12.5px] text-ink-500">
-              {activeAssets.length} média{activeAssets.length > 1 ? "s" : ""} actif{activeAssets.length > 1 ? "s" : ""} ·{" "}
-              {usedCount} utilisé{usedCount > 1 ? "s" : ""} sur le site · {publicCount} affiché
-              {publicCount > 1 ? "s" : ""} dans la médiathèque publique
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="relative w-full sm:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Rechercher un titre, une légende…"
-                aria-label="Rechercher un média"
-                className="adm-input adm-input-search"
-              />
-            </div>
-          </div>
+      <Modal open={importOpen} onClose={() => { if (!importing.active) closeImport(); }} title="Importer des fichiers"
+        description="Images et PDF jusqu’à 20 Mo par fichier. Vidéos jusqu’à 200 Mo."
+        footer={<>
+          <Button disabled={importing.active} onClick={closeImport}>Annuler</Button>
+          <Button loading={importing.active} disabled={!pending.length} variant="primary"
+            icon={<Upload />} onClick={() => void importFiles()}>
+            {importing.active ? "Import en cours…" : pending.length ? `Importer (${pending.length})` : "Importer"}
+          </Button>
+        </>}>
+        <div className={`adm-import-target ${dragActive ? "is-over" : ""}`}
+          onDragOver={event => { event.preventDefault(); setDragActive(true); }}
+          onDragLeave={() => setDragActive(false)} onDrop={handleDrop}>
+          <Button icon={<Upload />} disabled={importing.active} onClick={() => fileInputRef.current?.click()}>
+            {pending.length ? "Changer la sélection" : "Choisir des fichiers"}
+          </Button>
+          <input ref={fileInputRef} type="file" multiple hidden
+            accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.pdf"
+            onChange={event => {
+              if (event.target.files?.length) setPending(Array.from(event.target.files));
+              event.target.value = "";
+            }} />
+          <p>ou déposez vos fichiers ici</p>
+          <p className="text-xs">JPG, PNG, WEBP, GIF, MP4, WEBM et PDF</p>
         </div>
+        {importing.active ? (
+          <p role="status" className="mt-3 break-all text-sm">{importing.done} / {importing.total} · {importing.current}</p>
+        ) : pending.length > 0 && (
+          <ul className="mt-3 max-h-32 overflow-auto text-sm">
+            {pending.map((file, index) => (
+              <li key={index} className="flex justify-between gap-3 py-1">
+                <span className="truncate">{file.name}</span>
+                <span className="shrink-0">{formatMediaSize(file.size)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label className="mt-4 flex cursor-pointer items-start gap-2 text-[13px]">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#1739aa]" checked={importToPublicGallery}
+            disabled={importing.active} onChange={event => setImportToPublicGallery(event.target.checked)} />
+          <span>Afficher dans la médiathèque publique
+            <small className="mt-1 block text-xs text-ink-500">Ce choix s’applique uniquement aux nouveaux fichiers de cet import.</small>
+          </span>
+        </label>
+      </Modal>
 
-        <UnderlineTabs tabs={filterTabs} value={tab} onChange={setTab} ariaLabel="Vue de la médiathèque" />
-
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#e5e8ee] px-4 py-3 sm:px-5">
+      <section className="adm-media" aria-label="Bibliothèque de médias">
+        <div className="adm-media-tools">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+            <input type="search" className="adm-input adm-input-search" placeholder="Rechercher un média…"
+              aria-label="Rechercher un média" value={query} onChange={event => setQuery(event.target.value)} />
+          </div>
+          <Button variant="primary" icon={<Upload />} disabled={bulkBusy || !library.ready || !!library.error}
+            onClick={() => { setBulkSelection([]); setImportOpen(true); }}>Importer</Button>
+        </div>
+        <div className="adm-media-tabs">
+          <UnderlineTabs tabs={filterTabs} value={tab} onChange={setTab} ariaLabel="Vue de la médiathèque" />
+          <select className="adm-select" aria-label="Vue de la médiathèque" value={tab}
+            onChange={event => setTab(event.target.value as MediaTab)}>
+            {filterTabs.map(item => <option key={item.id} value={item.id}>{item.label} ({item.count})</option>)}
+          </select>
+        </div>
+        <div className="adm-media-controls">
           <select
             aria-label="Type de média"
             className="adm-select adm-select-compact"
@@ -1120,6 +1058,43 @@ export default function AdminMedia() {
               </option>
             ))}
           </select>
+          <Button icon={<SlidersHorizontal />} aria-expanded={filtersOpen} aria-controls="media-extra"
+            onClick={() => setFiltersOpen(open => !open)}>Filtres{extraFilters ? ` (${extraFilters})` : ""}</Button>
+          <select
+            aria-label="Trier les médias"
+            className="adm-select adm-select-compact"
+            value={sort}
+            onChange={(event) => setSort(event.target.value)}
+          >
+            <option value="recent">Plus récents d'abord</option>
+            <option value="oldest">Plus anciens d'abord</option>
+            <option value="title">Titre (A → Z)</option>
+            <option value="most_used">Par emplacements</option>
+          </select>
+          <div className="ml-auto flex items-center gap-0.5 rounded-md border border-[#d5d9e2] bg-white p-0.5" role="group" aria-label="Affichage">
+            <button
+              type="button"
+              onClick={() => setView("grid")}
+              aria-pressed={view === "grid"}
+              aria-label="Affichage en grille"
+              title="Grille"
+              className={`adm-icon-btn h-7 w-7 ${view === "grid" ? "adm-view-active" : ""}`}
+            >
+              <LayoutGrid />
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("list")}
+              aria-pressed={view === "list"}
+              aria-label="Affichage en liste"
+              title="Liste"
+              className={`adm-icon-btn h-7 w-7 ${view === "list" ? "adm-view-active" : ""}`}
+            >
+              <List />
+            </button>
+          </div>
+        </div>
+        <div id="media-extra" className="adm-media-extra" hidden={!filtersOpen}>
           <select
             aria-label="Catégorie"
             className="adm-select adm-select-compact"
@@ -1157,80 +1132,21 @@ export default function AdminMedia() {
             <option value="30">30 derniers jours</option>
             <option value="90">90 derniers jours</option>
           </select>
-          <select
-            aria-label="Trier les médias"
-            className="adm-select adm-select-compact"
-            value={sort}
-            onChange={(event) => setSort(event.target.value)}
-          >
-            <option value="recent">Plus récents d'abord</option>
-            <option value="oldest">Plus anciens d'abord</option>
-            <option value="title">Titre (A → Z)</option>
-            <option value="most_used">Les plus utilisés</option>
-          </select>
-          {hasFilters && (
-            <Button size="sm" variant="ghost" icon={<RotateCcw />} onClick={resetFilters}>
-              Réinitialiser
-            </Button>
-          )}
-          <div className="ml-auto flex items-center gap-0.5 rounded-md border border-[#d5d9e2] bg-white p-0.5" role="group" aria-label="Affichage">
-            <button
-              type="button"
-              onClick={() => setView("grid")}
-              aria-pressed={view === "grid"}
-              aria-label="Affichage en grille"
-              title="Grille"
-              className={`adm-icon-btn h-7 w-7 ${view === "grid" ? "adm-view-active" : ""}`}
-            >
-              <LayoutGrid />
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("list")}
-              aria-pressed={view === "list"}
-              aria-label="Affichage en liste"
-              title="Liste"
-              className={`adm-icon-btn h-7 w-7 ${view === "list" ? "adm-view-active" : ""}`}
-            >
-              <List />
-            </button>
-          </div>
         </div>
-
-        {bulkSelection.length > 0 && (
-          <div
-            className="flex flex-wrap items-center gap-2 border-b border-[#e5e8ee] bg-[#f6f8ff] px-4 py-3 sm:px-5"
-            role="region"
-            aria-label="Actions sur la sélection de médias"
-          >
-            <span className="text-[12.5px] font-medium text-ink-700">
-              {bulkSelection.length} média{bulkSelection.length > 1 ? "s" : ""} sélectionné
-              {bulkSelection.length > 1 ? "s" : ""}
-            </span>
-            <Button
-              size="sm"
-              variant="primary"
-              icon={<Eye />}
-              loading={bulkBusy}
-              onClick={() => void handleBulkGallery(true)}
-            >
-              Afficher dans la médiathèque publique
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              icon={<EyeOff />}
-              loading={bulkBusy}
-              onClick={() => void handleBulkGallery(false)}
-            >
-              Retirer de la médiathèque publique
-            </Button>
-            <Button size="sm" variant="ghost" disabled={bulkBusy} onClick={() => setBulkSelection([])}>
-              Annuler la sélection
-            </Button>
+        {!library.error && library.ready && (filtered.length > 0 || hasFilters) && (
+          <div className="adm-media-summary">
+            {tab !== "archives" && pageItems.length > 0 && (
+              <label className="inline-flex cursor-pointer items-center gap-2">
+                <input type="checkbox" checked={allOnPage} disabled={bulkBusy}
+                  ref={node => { if (node) node.indeterminate = selectedOnPage.length > 0 && !allOnPage; }}
+                  onChange={() => setBulkSelection(allOnPage ? [] : pageItems.map(item => item.id))} />
+                Cocher la page ({pageItems.length})
+              </label>
+            )}
+            {hasFilters && <Button size="sm" variant="ghost" icon={<RotateCcw />} onClick={resetFilters}>Effacer les filtres</Button>}
+            <span className="ml-auto" role="status">{filtered.length} média{filtered.length > 1 ? "s" : ""}</span>
           </div>
         )}
-
         {!library.ready && library.loading ? (
           <div className="px-4 py-10 text-center text-[13px] text-ink-500" role="status">
             Chargement de la médiathèque…
@@ -1248,142 +1164,71 @@ export default function AdminMedia() {
           <EmptyState
             icon={Images}
             title="La médiathèque est vide"
-            description="Ajoutez un premier fichier avec la zone ci-dessus pour le retrouver ici et l'utiliser dans les pages du site."
+            description="Utilisez le bouton Importer pour ajouter vos premiers fichiers."
           />
         ) : filtered.length === 0 ? (
-          tab === "public" && publicCount === 0 ? (
-            <EmptyState
-              compact
-              icon={Eye}
-              title="Aucun média sélectionné pour la médiathèque publique"
-              description="Ouvrez un média ou utilisez les cases de sélection, puis choisissez « Afficher dans la médiathèque publique »."
-              action={
-                <Button size="sm" variant="secondary" onClick={() => setTab("all")}>
-                  Voir tous les médias
-                </Button>
-              }
-            />
+          hasFilters ? (
+            <EmptyState compact icon={Search} title="Aucun résultat" description="Modifiez la recherche ou effacez les filtres." />
+          ) : tab === "public" ? (
+            <EmptyState compact icon={Eye} title="La galerie publique est vide"
+              description="Dans Tous, activez l’interrupteur d’un média ou cochez plusieurs fichiers pour les publier ensemble."
+              action={<Button size="sm" onClick={() => setTab("all")}>Voir tous les médias</Button>} />
           ) : (
-            <EmptyState
-              compact
-              icon={Search}
-              title="Aucun média ne correspond"
-              description="Modifiez votre recherche ou réinitialisez les filtres pour afficher les médias."
-              action={
-                <Button size="sm" variant="secondary" onClick={resetFilters}>
-                  Réinitialiser les filtres
-                </Button>
-              }
-            />
+            <EmptyState compact icon={Images} title={tab === "archives" ? "Les archives sont vides" : "Aucun média dans cette vue"}
+              action={<Button size="sm" onClick={() => setTab("all")}>Voir tous les médias</Button>} />
           )
-        ) : view === "grid" ? (
-          <ul className="grid grid-cols-1 gap-px border-t border-[#e5e8ee] bg-[#e5e8ee] sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {pageItems.map((asset) => {
-              const usages = getAssetUsages(library, asset.id);
+        ) : (
+          <ul className={`adm-media-results is-${view}`}>
+            {pageItems.map(asset => {
+              const uses = usagesByAsset.get(asset.id) ?? [];
+              const pages = [...new Set(uses.map(usage => pageLabel(usage.page_key)))];
+              const where = pages.length ? pages[0] + (pages.length > 1 ? ` + ${pages.length - 1}` : "") :
+                "Aucune page";
               return (
-                <li key={asset.id} className="relative flex flex-col bg-white">
+                <li key={asset.id} className={`adm-media-item ${bulkSelection.includes(asset.id) ? "is-checked" : ""}`}>
                   {asset.status === "active" && (
-                    <label className="absolute left-2 top-2 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#e5e8ee] bg-white shadow-sm">
-                      <input
-                        type="checkbox"
-                        aria-label={`Sélectionner ${asset.title}`}
-                        checked={bulkSelection.includes(asset.id)}
-                        disabled={bulkBusy}
-                        onChange={() => toggleBulkSelection(asset.id)}
-                        className="h-4 w-4 accent-[#1739aa]"
-                      />
+                    <label className="adm-media-check">
+                      <input type="checkbox" aria-label={`Sélectionner ${asset.title}`}
+                        disabled={bulkBusy} checked={bulkSelection.includes(asset.id)}
+                        onChange={() => toggleBulkSelection(asset.id)} />
                     </label>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(asset.id)}
-                    className="group flex h-full w-full flex-col text-left"
-                    aria-label={`Ouvrir la fiche de ${asset.title}`}
-                  >
-                    <div className="aspect-[4/3] overflow-hidden bg-[#f6f7f9]">
-                      <PageThumb asset={asset} className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]" />
-                    </div>
-                    <div className="flex flex-1 flex-col p-3.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="truncate text-[13.5px] font-medium text-ink-900" title={asset.title}>
-                          {asset.title}
-                        </p>
-                        {asset.status === "archived" ? (
-                          <Badge tone="amber">Archivé</Badge>
-                        ) : usages.length > 0 ? (
-                          <Badge tone="green">Utilisé</Badge>
-                        ) : (
-                          <Badge tone="neutral">Non utilisé</Badge>
-                        )}
-                      </div>
-                      {asset.status === "active" && asset.show_in_public_gallery && (
-                        <div className="mt-1"><Badge tone="blue">Médiathèque publique</Badge></div>
-                      )}
-                      <p className="mt-0.5 truncate text-[12px] text-ink-500" title={assetMeta(asset)}>
-                        {assetMeta(asset)}
-                      </p>
-                      <p className="mt-1 truncate text-[12px] text-ink-500">
-                        {usages.length > 0
-                          ? `Utilisé sur ${usages.length} emplacement${usages.length > 1 ? "s" : ""} · ${Array.from(new Set(usages.map((usage) => pageLabel(usage.page_key)))).slice(0, 2).join(", ")}`
-                          : `Ajouté le ${formatDate(asset.created_at)}`}
-                      </p>
-                    </div>
+                  <button type="button" className="adm-media-open" aria-label={`Ouvrir la fiche de ${asset.title}`}
+                    disabled={bulkBusy} onClick={() => setSelectedId(asset.id)}>
+                    <span className="adm-media-picture"><PageThumb asset={asset} /></span>
+                    <span className="adm-media-text">
+                      <strong title={asset.title}>{asset.title}</strong>
+                      <span title={pages.join(", ") || where}>{asset.status === "active" ? where : formatDate(asset.archived_at || asset.updated_at)}</span>
+                      {view === "list" && <small>{assetMeta(asset)}</small>}
+                    </span>
                   </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <ul className="divide-y divide-[#eef0f4] border-t border-[#e5e8ee]">
-            {pageItems.map((asset) => {
-              const usages = getAssetUsages(library, asset.id);
-              return (
-                <li key={asset.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 transition-colors hover:bg-[#fafbfc] sm:px-5">
-                  {asset.status === "active" && (
-                    <input
-                      type="checkbox"
-                      aria-label={`Sélectionner ${asset.title}`}
-                      checked={bulkSelection.includes(asset.id)}
-                      disabled={bulkBusy}
-                      onChange={() => toggleBulkSelection(asset.id)}
-                      className="h-4 w-4 shrink-0 accent-[#1739aa]"
-                    />
-                  )}
-                  <div className="h-12 w-16 shrink-0 overflow-hidden rounded border border-[#e5e8ee] bg-[#f6f7f9]">
-                    <PageThumb asset={asset} />
+                  <div className="adm-media-visibility">
+                    <GallerySwitch asset={asset} disabled={bulkBusy || selectedOnPage.length > 0}
+                      onToggle={() => void handleBulkGallery(!isInPublicGallery(asset), [asset.id])} />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-[13.5px] font-medium text-ink-900">{asset.title}</p>
-                      {asset.status === "archived" ? (
-                        <Badge tone="amber">Archivé</Badge>
-                      ) : usages.length > 0 ? (
-                        <Badge tone="green">Utilisé</Badge>
-                      ) : (
-                        <Badge tone="neutral">Non utilisé</Badge>
-                      )}
-                      {asset.status === "active" && asset.show_in_public_gallery && (
-                        <Badge tone="blue">Médiathèque publique</Badge>
-                      )}
-                    </div>
-                    <p className="mt-0.5 truncate text-[12px] text-ink-500">
-                      {assetMeta(asset)}
-                      {usages.length > 0
-                        ? ` · ${Array.from(new Set(usages.map((usage) => pageLabel(usage.page_key)))).join(", ")}`
-                        : ""}
-                    </p>
-                  </div>
-                  <Button size="sm" variant="secondary" onClick={() => setSelectedId(asset.id)}>
-                    Ouvrir la fiche
-                  </Button>
                 </li>
               );
             })}
           </ul>
         )}
 
+        {selectedOnPage.length > 0 && (
+          <div className="adm-media-bulk" role="group" aria-label="Actions sur la sélection">
+            <strong aria-live="polite">{selectedOnPage.length} sélectionné{selectedOnPage.length > 1 ? "s" : ""}</strong>
+            {canAdd > 0 && <Button size="sm" variant="primary" icon={<Eye />} loading={bulkBusy}
+              onClick={() => void handleBulkGallery(true, selectedOnPage.map(item => item.id))}>
+              Ajouter à la galerie ({canAdd})
+            </Button>}
+            {canRemove > 0 && <Button size="sm" icon={<EyeOff />} loading={bulkBusy}
+              onClick={() => void handleBulkGallery(false, selectedOnPage.map(item => item.id))}>
+              Retirer de la galerie ({canRemove})
+            </Button>}
+            <Button size="sm" variant="ghost" disabled={bulkBusy} onClick={() => setBulkSelection([])}>Annuler</Button>
+          </div>
+        )}
+
         {pageCount > 1 && (
-          <div className="flex items-center justify-between gap-2 border-t border-[#e5e8ee] px-4 py-3 sm:px-5">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <Button
               size="sm"
               variant="secondary"
@@ -1394,7 +1239,7 @@ export default function AdminMedia() {
               Précédent
             </Button>
             <span className="text-[12.5px] text-ink-500">
-              Page {safePage} sur {pageCount} · {filtered.length} média{filtered.length > 1 ? "s" : ""}
+              {safePage} / {pageCount}
             </span>
             <Button
               size="sm"
@@ -1452,10 +1297,6 @@ export default function AdminMedia() {
         library={library}
         onClose={() => setSelectedId(null)}
         onNotice={showNotice}
-        onError={(message) => {
-          setNotice(null);
-          setError(message);
-        }}
       />
     </div>
   );

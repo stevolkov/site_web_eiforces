@@ -64,7 +64,7 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
   },
   "/admin/medias": {
     title: "Médiathèque",
-    description: "Téléversez et organisez les images, vidéos et documents du site.",
+    description: "Gérez les fichiers du site et choisissez ceux qui apparaissent dans la galerie publique.",
   },
   "/admin/messages": {
     title: "Messages & formulaires",
@@ -111,12 +111,14 @@ function SidebarContent({
   pathname,
   onNavigate,
   onLogout,
+  hideHome,
   onClose,
 }: {
   profile: AdminProfile;
   pathname: string;
   onNavigate: (event: ReactMouseEvent<HTMLAnchorElement>, path: string) => void;
   onLogout: () => void;
+  hideHome: boolean;
   onClose?: () => void;
 }) {
   const navItems = [
@@ -204,7 +206,7 @@ function SidebarContent({
           </div>
         </div>
         <div className="mt-1 flex items-center gap-1">
-          <Link
+          {!hideHome && <Link
             to="/"
             target="_blank"
             rel="noopener noreferrer"
@@ -212,7 +214,7 @@ function SidebarContent({
           >
             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">Voir le site public</span>
-          </Link>
+          </Link>}
           <button
             type="button"
             onClick={onLogout}
@@ -242,7 +244,8 @@ export default function AdminLayout() {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const contentStatus = useContentStatus();
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
-  const chromeValue = useMemo(() => ({ setDirty }), []);
+  const [preview, setPreview] = useState<string | null>(null);
+  const chromeValue = useMemo(() => ({ setDirty, setPreview }), []);
 
   const openHistory = async () => {
     setHistoryOpen(true);
@@ -422,6 +425,7 @@ export default function AdminLayout() {
             profile={profile}
             pathname={pathname}
             onNavigate={handleNavigate}
+            hideHome={pathname === "/admin/contenu" && preview === "/"}
             onLogout={requestLogout}
           />
         </aside>
@@ -446,6 +450,7 @@ export default function AdminLayout() {
                 profile={profile}
                 pathname={pathname}
                 onNavigate={handleNavigate}
+                hideHome={pathname === "/admin/contenu" && preview === "/"}
                 onLogout={requestLogout}
                 onClose={() => setMobileOpen(false)}
               />
@@ -476,29 +481,34 @@ export default function AdminLayout() {
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {dirty && (
+              {dirty && pathname !== "/admin/contenu" && (
                 <span className="hidden items-center gap-2 rounded-md border border-[#fde68a] bg-[#fffbeb] px-2.5 py-1 text-[12px] font-medium text-[#92400e] lg:inline-flex">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#d97706]" aria-hidden="true" />
                   Modifications non enregistrées
                 </span>
               )}
-              <button
-                type="button"
-                className="adm-btn adm-btn-secondary adm-btn-sm"
-                onClick={() => { void openHistory(); }}
-              >
-                <History aria-hidden="true" />
-                <span className="hidden sm:inline">Historique</span>
-              </button>
-              <Link
-                to="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="adm-btn adm-btn-secondary adm-btn-sm adm-header-site-link"
-              >
-                <ExternalLink aria-hidden="true" />
-                <span>Voir le site</span>
-              </Link>
+              {pathname === "/admin/medias" ? (
+                <Link
+                  to="/mediatheque"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="adm-btn adm-btn-secondary adm-btn-sm"
+                  aria-label="Voir la galerie publique"
+                >
+                  <ExternalLink aria-hidden="true" />
+                  <span className="hidden min-[365px]:inline">Voir la galerie</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="adm-btn adm-btn-secondary adm-btn-sm"
+                  aria-label="Historique des modifications"
+                  onClick={() => { void openHistory(); }}
+                >
+                  <History aria-hidden="true" />
+                  <span className="hidden sm:inline">Historique</span>
+                </button>
+              )}
             </div>
           </header>
 

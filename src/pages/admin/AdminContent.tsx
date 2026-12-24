@@ -1,5 +1,4 @@
 import {
-  useContext,
   useEffect,
   useId,
   useMemo,
@@ -66,7 +65,7 @@ import {
 } from "../../content/store";
 import { validateSocialUrls } from "../../content/editorialSchema";
 import { Link } from "react-router-dom";
-import { loadMediaLibrary, useMediaLibraryState } from "../../content/mediaLibrary";
+import { isInPublicGallery, loadMediaLibrary, useMediaLibraryState } from "../../content/mediaLibrary";
 import { sanitizeMediaUrl } from "../../security/url";
 import { DocumentsManager } from "./DocumentsManager";
 import { ImageField } from "./MediaPicker";
@@ -81,7 +80,7 @@ import {
   TextField,
 } from "./ui";
 import {
-  EditorHeaderContext,
+  usePagePreview,
   useAdminDirty,
   useDraft,
   useEditorSave,
@@ -442,30 +441,6 @@ function PageSwitcher({ current, onSelect }: { current: MainTab; onSelect: (next
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function PageIntro({ tab }: { tab: MainTab }) {
-  const info = PAGE_INFO[tab];
-  const headerCtx = useContext(EditorHeaderContext);
-  const previewHref = headerCtx?.previewHref ?? PREVIEW_PATHS[tab];
-
-  return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e5e8ee] bg-white px-4 py-3.5 sm:px-5">
-      <div className="min-w-0">
-        <h2 className="text-[16px] font-semibold text-ink-900">{info.title}</h2>
-        <p className="mt-0.5 text-[12.5px] text-ink-500">{info.description}</p>
-      </div>
-      <a
-        href={previewHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="adm-btn adm-btn-secondary adm-btn-sm shrink-0"
-      >
-        <span>Voir la page publique</span>
-        <ExternalLink className="h-3.5 w-3.5" />
-      </a>
     </div>
   );
 }
@@ -988,7 +963,6 @@ function TabAccueil({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="accueil" />
 
       {/* 1. Hero + Chiffres clés */}
       <SectionBlock
@@ -1296,7 +1270,6 @@ function TabOrganisation({
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="organisation" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="org_title" label="Titre principal" />
@@ -1388,7 +1361,6 @@ function TabGenese({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void 
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="genese" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="genese_page_title" label="Titre principal" />
@@ -1458,7 +1430,6 @@ function TabMissions({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => voi
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="missions" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="missions_page_title" label="Titre principal" />
@@ -1545,7 +1516,6 @@ function TabOrganigramme({ onDirtyChange }: { onDirtyChange: (dirty: boolean) =>
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="organigramme" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="org_chart_page_title" label="Titre principal" />
@@ -1602,7 +1572,6 @@ function TabInfra({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="infrastructures" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="infra_page_title" label="Titre principal" />
@@ -1679,7 +1648,6 @@ function TabFormations({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => v
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="formations" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="formations_page_title" label="Titre principal" />
@@ -1831,7 +1799,6 @@ function TabRecherche({
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="recherche" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="recherche_page_title" label="Titre principal" />
@@ -1942,7 +1909,6 @@ function TabPublications({ onDirtyChange }: { onDirtyChange: (dirty: boolean) =>
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="publications" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="publications_page_title" label="Titre principal" />
@@ -2019,7 +1985,6 @@ function TabCooperation({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => 
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="cooperation" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="cooperation_page_title" label="Titre principal" />
@@ -2119,7 +2084,6 @@ function TabActualites({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => v
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="actualites" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="actualites_page_title" label="Titre principal" />
@@ -2201,7 +2165,6 @@ function TabConcours({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => voi
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="concours" />
       <SectionBlock title="En-tête de la page" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="concours_page_title" label="Titre principal" />
@@ -2291,14 +2254,13 @@ function TabMediatheque({
   useEffect(() => onDirtyChange(textsD.dirty), [textsD.dirty, onDirtyChange]);
   const { saving, feedback, run, clearFeedback } = useEditorSave();
 
-  const activeAssets = library.assets.filter((a) => a.status === "active");
+  const activeAssets = library.assets.filter(isInPublicGallery);
   const photoCount = activeAssets.filter((a) => a.kind === "photo").length;
   const videoCount = activeAssets.filter((a) => a.kind === "video").length;
   const docCount = activeAssets.filter((a) => a.kind === "document" || a.kind === "presse").length;
 
   return (
     <div className="space-y-3">
-      <PageIntro tab="mediatheque" />
       <SectionBlock title="En-tête et titre de la galerie" defaultOpen>
         <div className="space-y-3">
           <TextInput draft={textsD} name="mediatheque_page_title" label="Titre principal" />
@@ -2307,13 +2269,15 @@ function TabMediatheque({
         </div>
       </SectionBlock>
       <SectionBlock
-        title="Photographies, vidéos et médias publiés"
-        subtitle="Les éléments affichés sur la page Médiathèque proviennent de la médiathèque centrale."
-        badge={`${activeAssets.length} actif${activeAssets.length > 1 ? "s" : ""}`}
+        title="Sélection de la galerie publique"
+        subtitle="Seuls les médias sélectionnés et actifs sont comptés ici."
+        badge={library.ready ? String(activeAssets.length) : undefined}
         defaultOpen
       >
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
+          {library.error ? <Alert variant="error">{library.error}</Alert> : !library.ready ? (
+            <p role="status">Chargement de la sélection…</p>
+          ) : <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-[#e5e8ee] bg-[#fafbfc] p-3">
               <div className="text-[12px] text-ink-500">Photographies</div>
               <div className="mt-0.5 text-[20px] font-semibold text-ink-900">{photoCount}</div>
@@ -2326,16 +2290,12 @@ function TabMediatheque({
               <div className="text-[12px] text-ink-500">Documents &amp; presse</div>
               <div className="mt-0.5 text-[20px] font-semibold text-ink-900">{docCount}</div>
             </div>
-          </div>
+          </div>}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#dbe4f8] bg-[#f4f7fe] p-3.5">
-            <p className="text-[12.5px] text-[#1e3a8a]">
-              Ajoutez, remplacez ou archivez les photographies et vidéos depuis la médiathèque centrale (avec historique des versions).
-            </p>
-            <Link to="/admin/medias" className="adm-btn adm-btn-primary adm-btn-sm shrink-0">
-              Ouvrir la médiathèque centrale
-            </Link>
-          </div>
+          <Link to="/admin/medias?vue=galerie" target={textsD.dirty ? "_blank" : undefined} rel="noopener noreferrer"
+            className="adm-btn adm-btn-secondary adm-btn-sm">
+            Gérer la sélection publique
+          </Link>
 
           <SharedSourceNote
             message="Le carrousel photos et les vidéos mis en avant sur la page d'accueil sont gérés depuis l'Accueil."
@@ -2483,7 +2443,6 @@ function TabTextPage({
 
   return (
     <div className="space-y-3">
-      <PageIntro tab={tab} />
       {TEXT_PAGES[tab].map((section) => (
         <SectionBlock
           key={section.title}
@@ -2616,18 +2575,14 @@ export default function AdminContent() {
     }
   };
 
-  const headerValue = {
-    pageSelector: <PageSwitcher current={tab} onSelect={requestTab} />,
-    previewHref: PREVIEW_PATHS[tab],
-  };
+  usePagePreview(PREVIEW_PATHS[tab]);
 
   return (
     <div className="min-w-0">
-      <EditorHeaderContext.Provider value={headerValue}>
         <section className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="text-[12.5px] font-medium text-ink-500">Page à éditer :</span>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="hidden shrink-0 text-[12.5px] font-medium text-ink-500 sm:inline">Page à éditer</span>
               <PageSwitcher current={tab} onSelect={requestTab} />
             </div>
             <a
@@ -2636,17 +2591,19 @@ export default function AdminContent() {
               rel="noopener noreferrer"
               className="adm-btn adm-btn-secondary adm-btn-sm shrink-0"
             >
-              <span>Voir la page publique</span>
+              <span>Voir la page publiée</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
           <div key={`${tab}-${editorKey}`}>{renderEditor()}</div>
 
-          <div className="mt-6 rounded-lg border border-[#e5e8ee] bg-white px-4 py-4 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-5">
+          <details className="mt-6 text-[13px] text-ink-600">
+            <summary className="cursor-pointer font-medium">Réinitialisation du site</summary>
+            <div className="mt-2 rounded-lg border border-[#e5e8ee] bg-white px-4 py-4 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-5">
             <div className="min-w-0">
               <h3 className="text-[13.5px] font-semibold text-ink-800">Rétablir les contenus par défaut</h3>
               <p className="mt-0.5 text-[12.5px] text-ink-500">
-                Restaure les textes et listes éditoriales d&apos;origine du site.
+                Cette action rétablit les textes et les listes d’origine de toutes les pages du site.
               </p>
             </div>
             <Button
@@ -2658,7 +2615,8 @@ export default function AdminContent() {
             >
               Réinitialiser tout
             </Button>
-          </div>
+            </div>
+          </details>
 
           {resetFeedback && (
             <Alert variant={resetFeedback.variant} className="mt-3" onDismiss={() => setResetFeedback(null)}>
@@ -2666,7 +2624,6 @@ export default function AdminContent() {
             </Alert>
           )}
         </section>
-      </EditorHeaderContext.Provider>
 
       <ConfirmDialog
         open={pendingTab !== null}
@@ -2687,6 +2644,7 @@ export default function AdminContent() {
 
       <ConfirmDialog
         open={resetOpen}
+        tone="danger"
         title="Réinitialiser tous les contenus ?"
         description="Tous les contenus éditoriaux enregistrés seront remplacés par les valeurs par défaut du site."
         confirmLabel="Réinitialiser"

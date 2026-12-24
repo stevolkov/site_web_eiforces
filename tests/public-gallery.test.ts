@@ -134,6 +134,21 @@ test("sélection publique : parcours complet sur le véritable module avec base 
     assert.ok(calls.some(c => c.table === "media_assets" && c.filters.some(f => f[1] === "show_in_public_gallery" && f[2] === true) && c.filters.some(f => f[1] === "status" && f[2] === "active")));
     assert.ok(calls.some(c => c.table === "media_versions" && c.filters.some(f => f[0] === "in" && f[1] === "id" && JSON.stringify(f[2]) === '["chosen-v2"]')));
   });
+  await t.test("les emplacements et la galerie sont deux usages indépendants", async () => {
+    const state = library.getMediaLibraryState();
+    const placement = (id: string) => library.mediaPlacement(
+      state.assets.find(asset => asset.id === id)!, library.getAssetUsages(state, id).length,
+    );
+    assert.deepEqual(placement("chosen"), { gallery: true, onPages: false, unused: false });
+    assert.deepEqual(placement("home"), { gallery: false, onPages: true, unused: false });
+    assert.deepEqual(placement("legacy"), { gallery: false, onPages: false, unused: true });
+    assert.deepEqual(placement("archived"), { gallery: false, onPages: false, unused: false });
+    assert.equal(library.isAssetReferenced(state, "chosen"), true);
+    await assert.rejects(library.deleteUnusedMediaAsset("chosen"), /galerie publique/);
+    await assert.rejects(library.setMediaAssetStatus("chosen", "archived"), /galerie/);
+    await assert.rejects(library.setMediaAssetStatus("home", "archived"), /pages/);
+    assert.deepEqual(gallery(), ["chosen"]);
+  });
   await t.test("sélection groupée, retrait, et persistance après rechargement", async () => {
     await library.setMediaPublicGallery(["home", "other", "home"], true);
     await reload();
@@ -214,6 +229,10 @@ test("migration non destructive et sélection groupée raccordée aux deux vues"
   assert.match(migration, /ma.current_version_id = media_versions.id/i);
   assert.doesNotMatch(migration, /\bdelete from\b|\btruncate\b/i);
   const admin = readFileSync(new URL("../src/pages/admin/AdminMedia.tsx", import.meta.url), "utf8");
-  assert.equal((admin.match(/onChange=\{\(\) => toggleBulkSelection\(asset.id\)\}/g) || []).length, 2);
+  // Le même élément de liste est rendu dans les deux modes, sans perdre la sélection.
+  assert.match(admin, /adm-media-results is-\$\{view\}/);
+  assert.match(admin, /onChange=\{\(\) => toggleBulkSelection\(asset.id\)\}/);
   assert.match(admin, /checked=\{bulkSelection.includes\(asset.id\)\}/);
+  assert.match(admin, /handleBulkGallery\(true, selectedOnPage/);
+  assert.match(admin, /handleBulkGallery\(false, selectedOnPage/);
 });

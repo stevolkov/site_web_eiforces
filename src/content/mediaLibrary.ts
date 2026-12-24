@@ -176,10 +176,20 @@ export function usePublicMediaGalleryState(): PublicMediaGalleryState {
   return useSyncExternalStore(subscribePublicGallery, getPublicGalleryState, getPublicGalleryState);
 }
 
+/** La galerie est une destination éditoriale distincte des emplacements de page. */
+export function isInPublicGallery(asset: Pick<MediaAsset, "status" | "show_in_public_gallery">): boolean {
+  return asset.status === "active" && asset.show_in_public_gallery === true;
+}
+
+export function mediaPlacement(asset: MediaAsset, pageUses: number) {
+  const gallery = isInPublicGallery(asset);
+  const onPages = pageUses > 0;
+  return { gallery, onPages, unused: asset.status === "active" && !gallery && !onPages };
+}
+
 export function filterPublicMediaAssets(assets: MediaAsset[], filter: PublicMediaFilter): MediaAsset[] {
   return assets.filter((asset) =>
-    asset.status === "active" &&
-    asset.show_in_public_gallery === true &&
+    isInPublicGallery(asset) &&
     Boolean(sanitizeMediaUrl(asset.url || asset.current?.public_url || "")) &&
     (filter === "all" || asset.kind === filter),
   );
@@ -556,7 +566,7 @@ export async function loadPublicMediaGallery(force = false): Promise<void> {
       // Défense supplémentaire : même connecté comme staff, ne récupérer que
       // la version courante de médias actifs et explicitement sélectionnés.
       const selected = rows.filter(
-        (asset) => asset.status === "active" && asset.show_in_public_gallery === true && asset.current_version_id,
+        (asset) => isInPublicGallery(asset) && asset.current_version_id,
       );
       const versionIds = [...new Set(selected.map((asset) => asset.current_version_id!))];
       const versions: MediaVersion[] = [];
@@ -1233,21 +1243,33 @@ export async function restoreMediaAssetVersion(assetId: string, versionId: strin
 
 export async function setMediaAssetStatus(assetId: string, status: MediaStatus): Promise<void> {
   if (!supabase) throw new Error("La médiathèque n'est pas configurée.");
+  const asset = state.assets.find((item) => item.id === assetId);
+  if (!asset) throw new Error("Ce média est introuvable.");
+  if (asset.status === status) return;
+  if (status === "archived" && !mediaPlacement(asset, getAssetUsages(state, assetId).length).unused) {
+    throw new Error("Retirez d’abord ce média de la galerie et des pages où il est utilisé.");
+  }
+  const patch = {
+    status,
+    archived_at: status === "archived" ? new Date().toISOString() : null,
+    show_in_public_gallery: false,
+  };
   if (!mediaTablesAvailable) {
     const snapshot = getStoredData("media_library", EMPTY_SNAPSHOT);
-    const assets = (snapshot.assets ?? []).map((asset) =>
-      asset.id === assetId ? { ...asset, status, updated_at: new Date().toISOString() } : asset,
+    const assets = (snapshot.assets ?? []).map((item) =>
+      item.id === assetId ? { ...item, ...patch, updated_at: new Date().toISOString() } : item,
     );
     await saveFallback({ assets });
     await loadFallback();
     return;
   }
-  const { error } = await supabase
-    .from("media_assets")
-    .update({ status, archived_at: status === "archived" ? new Date().toISOString() : null })
-    .eq("id", assetId);
-  if (error) throw new Error(friendlyError(error, "La modification du statut du média a échoué."));
+  let operation = supabase.from("media_assets").update(patch).eq("id", assetId).eq("status", asset.status);
+  if (status === "archived") operation = operation.eq("show_in_public_gallery", false);
+  const { data, error } = await operation.select("id,status");
   await refreshLibrary();
+  if (error || !data?.some((row) => row.id === assetId && row.status === status)) {
+    throw new Error("Changement refusé. Vérifiez les usages du média et son état actuel.");
+  }
 }
 
 export type AssignSlotInput = {
@@ -1337,11 +1359,13 @@ export async function assignMediaSlot(input: AssignSlotInput): Promise<AssignSlo
     if (asset && asset.status !== "active") {
       const { error: reactivateError } = await supabase
         .from("media_assets")
-        .update({ status: "active", archived_at: null })
-        .eq("id", asset.id);
+        .update({ status: "active", archived_at: null, show_in_public_gallery: false })
+        .eq("id", asset.id)
+        .eq("status", "archived");
       if (reactivateError) throw new Error(friendlyError(reactivateError, "La réactivation du média a échoué."));
     }
-    if (existing?.asset_id && existing.asset_id !== asset?.id) {
+    if (existing?.asset_id && existing.asset_id !== asset?.id &&
+        !library.assets.some((item) => item.id === existing.asset_id && isInPublicGallery(item))) {
       const remaining = library.usages.filter(
         (usage) => usage.asset_id === existing.asset_id && usage.slot_id !== input.slotId,
       );
@@ -1349,7 +1373,8 @@ export async function assignMediaSlot(input: AssignSlotInput): Promise<AssignSlo
         await supabase
           .from("media_assets")
           .update({ status: "archived", archived_at: new Date().toISOString() })
-          .eq("id", existing.asset_id);
+          .eq("id", existing.asset_id)
+          .eq("show_in_public_gallery", false);
       }
     }
     resultData = { url, asset_id: asset?.id ?? null, version_id: version?.id ?? null };
@@ -1429,6 +1454,7 @@ export function getAssetUsages(library: MediaLibraryState, assetId: string): Med
 
 export function isAssetReferenced(library: MediaLibraryState, assetId: string): boolean {
   return (
+    library.assets.some((asset) => asset.id === assetId && isInPublicGallery(asset)) ||
     library.usages.some((usage) => usage.asset_id === assetId) ||
     library.history.some(
       (entry) => entry.asset_id === assetId || entry.previous_asset_id === assetId,
@@ -1447,6 +1473,9 @@ export async function deleteUnusedMediaAsset(assetId: string): Promise<void> {
   const library = getMediaLibraryState();
   const asset = library.assets.find((item) => item.id === assetId);
   if (!asset) throw new Error("Ce média est introuvable.");
+  if (isInPublicGallery(asset)) {
+    throw new Error("Retirez d’abord ce média de la galerie publique avant de le supprimer.");
+  }
   if (isAssetReferenced(library, assetId)) {
     throw new Error("Ce média est utilisé ou référencé dans l'historique : archivez-le au lieu de le supprimer.");
   }
