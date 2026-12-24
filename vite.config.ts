@@ -35,5 +35,8 @@ export default defineConfig({
   build: {
     // Explicite : aucune source map de production (pas de code source exposé).
     sourcemap: false,
+    // Force un dossier dist propre : aucun ancien bundle référençant les
+    // anciennes images locales ne doit subsister.
+    emptyOutDir: true,
   },
 })

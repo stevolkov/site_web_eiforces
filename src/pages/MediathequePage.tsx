@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Image as ImageIcon, Video, FileText, Newspaper, LayoutGrid } from "lucide-react";
 import PageTitle from "../components/layout/PageTitle";
-import { useMediaStore, useTextsStore } from "../content/store";
+import { useTextsStore } from "../content/store";
 import {
   loadMediaLibrary,
   useMediaLibraryState,
@@ -19,8 +19,45 @@ const FILTERS: { value: MediaFilter; icon: typeof ImageIcon; label: string }[] =
   { value: "presse", icon: Newspaper, label: "Dossier de presse" },
 ];
 
+type PublicMediaItem = {
+  id?: string;
+  title: string;
+  type: string;
+  src: string;
+  date?: string;
+  alt: string;
+};
+
+function PublicMediaCard({ item, index }: { item: PublicMediaItem; index: number }) {
+  const [failed, setFailed] = useState(false);
+  const safeSrc = sanitizeMediaUrl(item.src);
+
+  if (failed || !safeSrc) return null;
+
+  return (
+    <a
+      key={item.id || `${item.title}-${index}`}
+      href={safeSrc}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group relative aspect-[4/3] rounded overflow-hidden border border-ink-200"
+    >
+      <img
+        src={safeSrc}
+        alt={item.alt || item.title || ""}
+        onError={() => setFailed(true)}
+        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-primary-900/80 via-primary-900/0 to-transparent opacity-90" />
+      <div className="absolute bottom-3 left-3 right-3 text-white">
+        {item.date && <div className="text-xs opacity-80">{item.date}</div>}
+        <h3 className="font-display font-bold text-sm leading-tight">{item.title}</h3>
+      </div>
+    </a>
+  );
+}
+
 export default function MediathequePage() {
-  const { media } = useMediaStore();
   const { texts } = useTextsStore();
   const library = useMediaLibraryState();
   const [filter, setFilter] = useState<MediaFilter>("all");
@@ -30,14 +67,6 @@ export default function MediathequePage() {
   }, []);
 
   const items = useMemo(() => {
-    const legacy = (media || []) as {
-      id?: string;
-      title?: string;
-      type?: string;
-      src?: string;
-      url?: string;
-      date?: string;
-    }[];
     const central = library.assets
       .filter((asset) => asset.status === "active")
       .map((asset: MediaAsset) => ({
@@ -52,32 +81,11 @@ export default function MediathequePage() {
         }),
         alt: asset.alt_text || asset.title,
       }));
-    const urls = new Set(
-      central
-        .map((item) => sanitizeMediaUrl(item.src))
-        .filter(Boolean),
-    );
-    const combined = [
-      ...central,
-      ...legacy
-        .filter((item) => {
-          const url = sanitizeMediaUrl(item.src || item.url || "");
-          return Boolean(url) && !urls.has(url);
-        })
-        .map((item) => ({
-          id: item.id,
-          title: item.title || "",
-          type: item.type || "photo",
-          src: item.src || item.url || "",
-          date: item.date,
-          alt: item.title || "",
-        })),
-    ];
-    return combined.filter((item) => {
+    return central.filter((item) => {
       if (!sanitizeMediaUrl(item.src)) return false;
       return filter === "all" || item.type === filter;
     });
-  }, [filter, library.assets, media]);
+  }, [filter, library.assets]);
 
   return (
     <>
@@ -124,29 +132,9 @@ export default function MediathequePage() {
             </p>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4">
-              {items.map((g, i) => {
-                const safeSrc = sanitizeMediaUrl(g.src);
-                return (
-                  <a
-                    key={g.id || `${g.title}-${i}`}
-                    href={safeSrc || "#"}
-                    target={safeSrc ? "_blank" : undefined}
-                    rel={safeSrc ? "noopener noreferrer" : undefined}
-                    className="group relative aspect-[4/3] rounded overflow-hidden border border-ink-200"
-                  >
-                    {safeSrc ? (
-                      <img src={safeSrc} alt={g.alt || g.title || ""} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
-                    ) : (
-                      <div className="w-full h-full bg-ink-100" />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-primary-900/80 via-primary-900/0 to-transparent opacity-90" />
-                    <div className="absolute bottom-3 left-3 right-3 text-white">
-                      {g.date && <div className="text-xs opacity-80">{g.date}</div>}
-                      <h3 className="font-display font-bold text-sm leading-tight">{g.title}</h3>
-                    </div>
-                  </a>
-                );
-              })}
+              {items.map((item, i) => (
+                <PublicMediaCard key={item.id || `${item.title}-${i}`} item={item} index={i} />
+              ))}
             </div>
           )}
         </div>

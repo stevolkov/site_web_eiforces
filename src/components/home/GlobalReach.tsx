@@ -5,6 +5,7 @@ import CountUp from "../common/CountUp";
 import { DIRECTION } from "../../content/site";
 import { useStatsStore, usePublicationsStore, useTextsStore } from "../../content/store";
 import { sanitizeMediaUrl } from "../../security/url";
+import { EDITORIAL_IMAGES } from "../../content/siteImages";
 
 export default function GlobalReach() {
   const { stats } = useStatsStore();
@@ -14,7 +15,7 @@ export default function GlobalReach() {
   const countries = stats.find((s: any) => s.icon === "globe") ?? stats[1] ?? { value: 0, suffix: "" };
   const dgName = texts.dg_name || DIRECTION.dg.name;
   const dgRole = texts.dg_title || DIRECTION.dg.role;
-  const dgPhoto = sanitizeMediaUrl(texts.dg_photo, "/images/gouvernance/dg_gb_eiforces.jpg");
+  const dgPhoto = sanitizeMediaUrl(texts.dg_photo, EDITORIAL_IMAGES.gouvernanceDirecteurGeneral);
 
   return (
     <section className="py-20 lg:py-28 bg-white border-b border-ink-100">

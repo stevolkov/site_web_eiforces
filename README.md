@@ -13,7 +13,7 @@
 - **Lucide React** pour les icônes
 - **Supabase** (Auth, Postgres + RLS, Storage) pour l'administration, les contenus, les médias et les formulaires
 - Fonts : Plus Jakarta Sans + Inter + Source Serif Pro
-- Sans clés Supabase configurées, le site fonctionne en mode statique avec le contenu de `src/content/site.ts`
+- Les textes de secours restent dans `src/content/site.ts`, mais **les photos éditoriales sont hébergées dans Supabase Storage** : sans configuration Supabase, les images éditoriales ne s'affichent pas. Voir [docs/admin/IMAGE_MIGRATION_RUNBOOK.md](docs/admin/IMAGE_MIGRATION_RUNBOOK.md).
 
 ---
 

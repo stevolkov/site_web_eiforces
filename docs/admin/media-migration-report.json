@@ -1,171 +1,199 @@
 {
-  "generatedAt": "2026-12-24T08:46:57.105Z",
-  "mode": "dry-run",
+  "generatedAt": "2026-12-24T12:45:18.907Z",
+  "mode": "apply",
   "summary": {
     "totalLocalImages": 14,
     "editorial": 14,
     "technical": 0,
     "uniqueChecksums": 12,
     "duplicateGroups": 2,
-    "referencesFound": 48,
-    "missingReferences": 12,
-    "unreferencedLocalFiles": 1,
-    "residualReferences": 48
+    "referencesFound": 38,
+    "missingReferences": 9,
+    "unreferencedLocalFiles": 0,
+    "residualReferences": 38
   },
   "inventory": [
     {
       "relativePath": "public/images/actualites/ceremonie.jpg",
       "publicPath": "/images/actualites/ceremonie.jpg",
       "name": "ceremonie.jpg",
-      "title": "ceremonie",
+      "title": "Cérémonie de fin de stages BESS",
+      "alt_text": "Cérémonie de fin de stages de l'EIFORCES",
+      "caption": "Cérémonie officielle sur le campus d'Awaé.",
       "size": 3744574,
       "mime": "image/jpeg",
       "checksum": "d2e2011119e9699583c185614539ada2f25b7aef9f2ec928999786eba6d09caa",
       "classification": "editorial",
-      "category": "images"
+      "category": "actualites"
     },
     {
       "relativePath": "public/images/actualites/conference.jpg",
       "publicPath": "/images/actualites/conference.jpg",
       "name": "conference.jpg",
-      "title": "conference",
+      "title": "Prévôt training — partenariat EIFORCES-France",
+      "alt_text": "Formation aux missions prévôtales à Awaé",
+      "caption": "Clôture du 8ᵉ stage de formation aux missions prévôtales.",
       "size": 4423968,
       "mime": "image/jpeg",
       "checksum": "38279685a529524815d4119543eea098426a91ff093ff265a9fe6355f690ac2f",
       "classification": "editorial",
-      "category": "images"
+      "category": "actualites"
     },
     {
       "relativePath": "public/images/actualites/cooperation.jpg",
       "publicPath": "/images/actualites/cooperation.jpg",
       "name": "cooperation.jpg",
-      "title": "cooperation",
+      "title": "Mission d'études 2026 — Genève et Maroc",
+      "alt_text": "Délégation de l'EIFORCES en mission d'études",
+      "caption": "La 12ᵉ promotion du BESS en mission d'études.",
       "size": 8526296,
       "mime": "image/jpeg",
       "checksum": "06f1ccad01f04dd082252c7be7e8edea7835c4cc5f7d31acda3d4b300b90f7d0",
       "classification": "editorial",
-      "category": "images"
+      "category": "actualites"
     },
     {
       "relativePath": "public/images/actualites/evenement.jpg",
       "publicPath": "/images/actualites/evenement.jpg",
       "name": "evenement.jpg",
-      "title": "evenement",
+      "title": "Stage SCUS 7 — Module tactique",
+      "alt_text": "Stagiaires du SCUS en formation tactique",
+      "caption": "Module tactique du Stage SCUS 7.",
       "size": 3290097,
       "mime": "image/jpeg",
       "checksum": "15dd69d860ceb3a7d3ff5dc1343e9015ab7abd59c961b21a4a0162ba1f18a1a3",
       "classification": "editorial",
-      "category": "images"
+      "category": "actualites"
     },
     {
       "relativePath": "public/images/actualites/formation.jpg",
       "publicPath": "/images/actualites/formation.jpg",
       "name": "formation.jpg",
-      "title": "formation",
+      "title": "Formation pratique conduite 4x4",
+      "alt_text": "Exercice de conduite tout-terrain",
+      "caption": "Formation pratique à la conduite 4x4.",
       "size": 3956505,
       "mime": "image/jpeg",
       "checksum": "636d179c3136be2e87e0f5c4474a630f95894ab3dc94a7d8385b9b37c9be5d8a",
       "classification": "editorial",
-      "category": "images"
+      "category": "actualites"
     },
     {
       "relativePath": "public/images/actualites/gouvernance.jpg",
       "publicPath": "/images/actualites/gouvernance.jpg",
       "name": "gouvernance.jpg",
-      "title": "gouvernance",
+      "title": "Instruction sur le campus d'Awaé",
+      "alt_text": "Instruction des stagiaires sur le campus d'Awaé",
+      "caption": "Séance d'instruction sur le campus.",
       "size": 4555913,
       "mime": "image/jpeg",
       "checksum": "33675bb54adeed7a0f6717d07498e2ec8b52715d26ba2214a480c5faf32c1c5d",
       "classification": "editorial",
-      "category": "images"
+      "category": "actualites"
     },
     {
       "relativePath": "public/images/actualites/op_public.jpg",
       "publicPath": "/images/actualites/op_public.jpg",
       "name": "op_public.jpg",
-      "title": "op public",
+      "title": "Opérations grand public EIFORCES",
+      "alt_text": "Journée portes ouvertes et opérations grand public",
+      "caption": "L'EIFORCES s'ouvre au public.",
       "size": 3527566,
       "mime": "image/jpeg",
       "checksum": "814aa7b751f0c8c3d472d4d330220de9686d93c66f9f3258ba15d345c8a2ecfb",
       "classification": "editorial",
-      "category": "images"
+      "category": "actualites"
     },
     {
       "relativePath": "public/images/formations/salle_cours_stagiaires.jpg",
       "publicPath": "/images/formations/salle_cours_stagiaires.jpg",
       "name": "salle_cours_stagiaires.jpg",
-      "title": "salle cours stagiaires",
+      "title": "Salle de cours — stagiaires internationaux",
+      "alt_text": "Stagiaires et auditeurs internationaux en session d'enseignement supérieur",
+      "caption": "Session d'enseignement supérieur à l'EIFORCES.",
       "size": 3663696,
       "mime": "image/jpeg",
       "checksum": "40abda6555a8b5b22b2b3844d9733fa8bc6b8ccf8944100e26747bfef963662a",
       "classification": "editorial",
-      "category": "images"
+      "category": "formations"
     },
     {
       "relativePath": "public/images/gouvernance/audience_autorites.jpg",
       "publicPath": "/images/gouvernance/audience_autorites.jpg",
       "name": "audience_autorites.jpg",
-      "title": "audience autorites",
+      "title": "Audience des autorités",
+      "alt_text": "Audience officielle à l'EIFORCES",
+      "caption": "Audience des autorités à l'EIFORCES.",
       "size": 2362359,
       "mime": "image/jpeg",
       "checksum": "79f6aabc97b4386a3d65abbfd6e97501a8d290c79ece30607a4d08ea1355b26b",
       "classification": "editorial",
-      "category": "images"
+      "category": "gouvernance"
     },
     {
       "relativePath": "public/images/gouvernance/dg_gb_eiforces.jpg",
       "publicPath": "/images/gouvernance/dg_gb_eiforces.jpg",
       "name": "dg_gb_eiforces.jpg",
-      "title": "dg gb eiforces",
+      "title": "Général de Brigade BITOTE André Patrice",
+      "alt_text": "Portrait du Général de Brigade BITOTE André Patrice, Directeur Général de l'EIFORCES",
+      "caption": "Directeur Général de l'EIFORCES.",
       "size": 131072,
       "mime": "image/jpeg",
       "checksum": "fad11d4fe66bf70387ca541c7722294d1f079540617bcdf0885c8b4a85a6459a",
       "classification": "editorial",
-      "category": "images"
+      "category": "gouvernance"
     },
     {
       "relativePath": "public/images/gouvernance/general_tribune_eiforces.jpg",
       "publicPath": "/images/gouvernance/general_tribune_eiforces.jpg",
       "name": "general_tribune_eiforces.jpg",
-      "title": "general tribune eiforces",
+      "title": "Allocution du Directeur Général",
+      "alt_text": "Allocution officielle du Général de Brigade, Directeur Général de l'EIFORCES",
+      "caption": "Allocution officielle sur le campus d'Awaé.",
       "size": 3541442,
       "mime": "image/jpeg",
       "checksum": "0746f54177fbe3ae7ed00bc6ddc5e12cb7548aabc5fe88f38f338c2cc738c01b",
       "classification": "editorial",
-      "category": "images"
+      "category": "gouvernance"
     },
     {
       "relativePath": "public/images/jpo/ceremonie_officiels.jpg",
       "publicPath": "/images/jpo/ceremonie_officiels.jpg",
       "name": "ceremonie_officiels.jpg",
-      "title": "ceremonie officiels",
+      "title": "Cérémonie officielle et autorités",
+      "alt_text": "Cérémonie officielle et autorités au siège de l'EIFORCES",
+      "caption": "Cérémonie officielle à l'EIFORCES.",
       "size": 3527566,
       "mime": "image/jpeg",
       "checksum": "814aa7b751f0c8c3d472d4d330220de9686d93c66f9f3258ba15d345c8a2ecfb",
       "classification": "editorial",
-      "category": "images"
+      "category": "jpo"
     },
     {
       "relativePath": "public/images/jpo/cooperation_presidium.jpg",
       "publicPath": "/images/jpo/cooperation_presidium.jpg",
       "name": "cooperation_presidium.jpg",
-      "title": "cooperation presidium",
+      "title": "Présidium — Journée portes ouvertes",
+      "alt_text": "Présidium et délégation d'officiers internationaux lors de la Journée Portes Ouvertes",
+      "caption": "Journée portes ouvertes de l'EIFORCES.",
       "size": 3821085,
       "mime": "image/jpeg",
       "checksum": "bfb429f2962b2d783112bc294f004232801c5ea2ecf4fbcd561fb8eb010339c4",
       "classification": "editorial",
-      "category": "images"
+      "category": "jpo"
     },
     {
       "relativePath": "public/images/jpo/jpo_accueil_fanfare.jpg",
       "publicPath": "/images/jpo/jpo_accueil_fanfare.jpg",
       "name": "jpo_accueil_fanfare.jpg",
-      "title": "jpo accueil fanfare",
+      "title": "Accueil protocolaire — Journée portes ouvertes",
+      "alt_text": "Accueil protocolaire et honneurs militaires lors des événements institutionnels",
+      "caption": "Accueil protocolaire des délégations.",
       "size": 3290097,
       "mime": "image/jpeg",
       "checksum": "15dd69d860ceb3a7d3ff5dc1343e9015ab7abd59c961b21a4a0162ba1f18a1a3",
       "classification": "editorial",
-      "category": "images"
+      "category": "jpo"
     }
   ],
   "duplicates": [
@@ -191,49 +219,34 @@
       "path": "/images/stages/..."
     },
     {
+      "source": "docs/admin/IMAGE_MIGRATION_RUNBOOK.md",
+      "line": 14,
+      "path": "/images/..."
+    },
+    {
+      "source": "docs/admin/IMAGE_MIGRATION_RUNBOOK.md",
+      "line": 19,
+      "path": "/images/stages/..."
+    },
+    {
+      "source": "docs/admin/IMAGE_MIGRATION_RUNBOOK.md",
+      "line": 73,
+      "path": "/images/..."
+    },
+    {
+      "source": "docs/admin/IMAGE_MIGRATION_RUNBOOK.md",
+      "line": 82,
+      "path": "/images/..."
+    },
+    {
       "source": "docs/security/SECURITY_TESTS.md",
       "line": 40,
       "path": "/images/a.jpg"
     },
     {
-      "source": "src/components/home/NewsSection.tsx",
-      "line": 49,
-      "path": "/images/stages/bess12-demfs15/DSC_1093.JPG"
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 394,
-      "path": "/images/stages/bess10.jpg"
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 395,
-      "path": "/images/stages/bess12-demfs15/DSC_1093.JPG"
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 396,
-      "path": "/images/stages/scus7/DSC_0142.JPG"
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 397,
-      "path": "/images/stages/4x4-bess-12/DSC_0006.JPG"
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 398,
-      "path": "/images/stages/bess9.jpg"
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 399,
-      "path": "/images/stages/bess8.jpg"
-    },
-    {
-      "source": "src/pages/InfrastructuresPage.tsx",
-      "line": 39,
-      "path": "/images/stages/bess8.jpg"
+      "source": "scripts/sync-site-images.mjs",
+      "line": 11,
+      "path": "/images/..."
     },
     {
       "source": "tests/security.test.ts",
@@ -246,14 +259,36 @@
       "path": "/images/a.jpg"
     }
   ],
-  "unreferencedLocalFiles": [
-    "/images/gouvernance/audience_autorites.jpg"
-  ],
+  "unreferencedLocalFiles": [],
   "residualReferences": [
     {
       "source": "docs/admin/EDITORIAL_INVENTORY.md",
       "line": 57,
       "path": "/images/stages/...",
+      "existsLocally": false
+    },
+    {
+      "source": "docs/admin/IMAGE_MIGRATION_RUNBOOK.md",
+      "line": 14,
+      "path": "/images/...",
+      "existsLocally": false
+    },
+    {
+      "source": "docs/admin/IMAGE_MIGRATION_RUNBOOK.md",
+      "line": 19,
+      "path": "/images/stages/...",
+      "existsLocally": false
+    },
+    {
+      "source": "docs/admin/IMAGE_MIGRATION_RUNBOOK.md",
+      "line": 73,
+      "path": "/images/...",
+      "existsLocally": false
+    },
+    {
+      "source": "docs/admin/IMAGE_MIGRATION_RUNBOOK.md",
+      "line": 82,
+      "path": "/images/...",
       "existsLocally": false
     },
     {
@@ -269,262 +304,178 @@
       "existsLocally": false
     },
     {
-      "source": "src/components/home/DirectorIntro.tsx",
-      "line": 17,
-      "path": "/images/gouvernance/dg_gb_eiforces.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/GlobalReach.tsx",
-      "line": 17,
-      "path": "/images/gouvernance/dg_gb_eiforces.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/Hero.tsx",
-      "line": 86,
-      "path": "/images/gouvernance/general_tribune_eiforces.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/IntroTrainingTheme.tsx",
-      "line": 20,
-      "path": "/images/gouvernance/general_tribune_eiforces.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/NewsSection.tsx",
-      "line": 49,
-      "path": "/images/stages/bess12-demfs15/DSC_1093.JPG",
-      "existsLocally": false
-    },
-    {
-      "source": "src/components/home/PhotoAndCalendar.tsx",
-      "line": 7,
-      "path": "/images/gouvernance/general_tribune_eiforces.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/PhotoAndCalendar.tsx",
-      "line": 8,
-      "path": "/images/jpo/cooperation_presidium.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/PhotoAndCalendar.tsx",
-      "line": 9,
-      "path": "/images/formations/salle_cours_stagiaires.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/PhotoAndCalendar.tsx",
-      "line": 10,
-      "path": "/images/jpo/ceremonie_officiels.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/PhotoAndCalendar.tsx",
-      "line": 11,
-      "path": "/images/jpo/jpo_accueil_fanfare.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/Testimonial.tsx",
-      "line": 20,
-      "path": "/images/gouvernance/dg_gb_eiforces.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/VideosAnnouncements.tsx",
-      "line": 7,
+      "source": "scripts/media-migration.mjs",
+      "line": 53,
       "path": "/images/actualites/ceremonie.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/components/home/VideosAnnouncements.tsx",
-      "line": 8,
-      "path": "/images/actualites/formation.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/VideosAnnouncements.tsx",
-      "line": 9,
-      "path": "/images/actualites/evenement.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/components/home/VideosAnnouncements.tsx",
-      "line": 10,
-      "path": "/images/actualites/gouvernance.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/site.ts",
-      "line": 315,
-      "path": "/images/actualites/cooperation.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/site.ts",
-      "line": 324,
+      "source": "scripts/media-migration.mjs",
+      "line": 58,
       "path": "/images/actualites/conference.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/site.ts",
-      "line": 333,
-      "path": "/images/actualites/formation.jpg",
+      "source": "scripts/media-migration.mjs",
+      "line": 63,
+      "path": "/images/actualites/cooperation.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/site.ts",
-      "line": 342,
-      "path": "/images/actualites/gouvernance.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/site.ts",
-      "line": 351,
-      "path": "/images/actualites/ceremonie.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/site.ts",
-      "line": 360,
+      "source": "scripts/media-migration.mjs",
+      "line": 68,
       "path": "/images/actualites/evenement.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/store.ts",
-      "line": 394,
-      "path": "/images/stages/bess10.jpg",
-      "existsLocally": false
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 395,
-      "path": "/images/stages/bess12-demfs15/DSC_1093.JPG",
-      "existsLocally": false
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 396,
-      "path": "/images/stages/scus7/DSC_0142.JPG",
-      "existsLocally": false
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 397,
-      "path": "/images/stages/4x4-bess-12/DSC_0006.JPG",
-      "existsLocally": false
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 398,
-      "path": "/images/stages/bess9.jpg",
-      "existsLocally": false
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 399,
-      "path": "/images/stages/bess8.jpg",
-      "existsLocally": false
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 440,
-      "path": "/images/gouvernance/general_tribune_eiforces.jpg",
+      "source": "scripts/media-migration.mjs",
+      "line": 73,
+      "path": "/images/actualites/formation.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/store.ts",
-      "line": 441,
-      "path": "/images/jpo/cooperation_presidium.jpg",
+      "source": "scripts/media-migration.mjs",
+      "line": 78,
+      "path": "/images/actualites/gouvernance.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/store.ts",
-      "line": 442,
+      "source": "scripts/media-migration.mjs",
+      "line": 83,
+      "path": "/images/actualites/op_public.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/media-migration.mjs",
+      "line": 88,
       "path": "/images/formations/salle_cours_stagiaires.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/store.ts",
-      "line": 443,
-      "path": "/images/jpo/ceremonie_officiels.jpg",
+      "source": "scripts/media-migration.mjs",
+      "line": 93,
+      "path": "/images/gouvernance/audience_autorites.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/store.ts",
-      "line": 444,
-      "path": "/images/jpo/jpo_accueil_fanfare.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 447,
-      "path": "/images/actualites/ceremonie.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 448,
-      "path": "/images/actualites/formation.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 449,
-      "path": "/images/actualites/evenement.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 450,
-      "path": "/images/actualites/gouvernance.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 537,
+      "source": "scripts/media-migration.mjs",
+      "line": 98,
       "path": "/images/gouvernance/dg_gb_eiforces.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/store.ts",
-      "line": 632,
+      "source": "scripts/media-migration.mjs",
+      "line": 103,
       "path": "/images/gouvernance/general_tribune_eiforces.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/store.ts",
-      "line": 688,
-      "path": "/images/gouvernance/general_tribune_eiforces.jpg",
-      "existsLocally": true
-    },
-    {
-      "source": "src/content/store.ts",
-      "line": 724,
+      "source": "scripts/media-migration.mjs",
+      "line": 108,
       "path": "/images/jpo/ceremonie_officiels.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/content/store.ts",
-      "line": 755,
-      "path": "/images/actualites/op_public.jpg",
+      "source": "scripts/media-migration.mjs",
+      "line": 113,
+      "path": "/images/jpo/cooperation_presidium.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/pages/ActualitesPage.tsx",
-      "line": 85,
-      "path": "/images/actualites/op_public.jpg",
+      "source": "scripts/media-migration.mjs",
+      "line": 118,
+      "path": "/images/jpo/jpo_accueil_fanfare.jpg",
       "existsLocally": true
     },
     {
-      "source": "src/pages/InfrastructuresPage.tsx",
-      "line": 39,
-      "path": "/images/stages/bess8.jpg",
+      "source": "scripts/sync-site-images.mjs",
+      "line": 11,
+      "path": "/images/...",
       "existsLocally": false
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 36,
+      "path": "/images/gouvernance/general_tribune_eiforces.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 37,
+      "path": "/images/jpo/cooperation_presidium.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 38,
+      "path": "/images/formations/salle_cours_stagiaires.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 39,
+      "path": "/images/jpo/ceremonie_officiels.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 40,
+      "path": "/images/jpo/jpo_accueil_fanfare.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 44,
+      "path": "/images/actualites/ceremonie.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 45,
+      "path": "/images/actualites/formation.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 46,
+      "path": "/images/actualites/evenement.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 47,
+      "path": "/images/actualites/gouvernance.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 51,
+      "path": "/images/gouvernance/general_tribune_eiforces.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 52,
+      "path": "/images/gouvernance/general_tribune_eiforces.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 53,
+      "path": "/images/gouvernance/dg_gb_eiforces.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 54,
+      "path": "/images/jpo/ceremonie_officiels.jpg",
+      "existsLocally": true
+    },
+    {
+      "source": "scripts/sync-site-images.mjs",
+      "line": 55,
+      "path": "/images/actualites/op_public.jpg",
+      "existsLocally": true
     },
     {
       "source": "tests/security.test.ts",
@@ -539,5 +490,10 @@
       "existsLocally": false
     }
   ],
-  "applied": null
+  "applied": {
+    "migrated": 12,
+    "skippedDuplicate": 2,
+    "skippedDone": 0,
+    "failed": []
+  }
 }

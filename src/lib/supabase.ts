@@ -23,6 +23,10 @@ function normalizeSupabaseUrl(value: string): string {
 
 const supabaseUrl = normalizeSupabaseUrl(rawUrl);
 
+// URL normalisée du projet Supabase (sans chemin /rest/v1). Utilisée par les
+// images éditoriales migrées vers Storage et par le client Supabase.
+export const SUPABASE_URL = supabaseUrl;
+
 export const isSupabaseConfigured = Boolean(supabaseUrl && rawAnonKey);
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured

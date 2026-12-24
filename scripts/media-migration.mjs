@@ -6,7 +6,8 @@
  * - `--apply` : téléverse les images éditoriales vers le bucket `media`, crée les
  *   ressources/versions dans les tables média (déduplication par empreinte SHA-256,
  *   reprise possible via le manifeste). Exige SUPABASE_SERVICE_ROLE_KEY dans
- *   l'environnement (jamais exposée au frontend, jamais écrite dans le dépôt).
+ *   l'environnement ou dans le fichier local ignoré `.env.migration.local`
+ *   (jamais exposée au frontend, jamais committée).
  *
  * Le script ne supprime JAMAIS les fichiers locaux et ne modifie pas le code source.
  *
@@ -44,6 +45,81 @@ const MIME_BY_EXT = {
   ".gif": "image/gif",
   ".svg": "image/svg+xml",
   ".avif": "image/avif",
+};
+
+// Métadonnées éditoriales initiales des images du site. Le community manager
+// peut ensuite les modifier depuis /admin/medias.
+const EDITORIAL_METADATA = {
+  "/images/actualites/ceremonie.jpg": {
+    title: "Cérémonie de fin de stages BESS",
+    alt: "Cérémonie de fin de stages de l'EIFORCES",
+    caption: "Cérémonie officielle sur le campus d'Awaé.",
+  },
+  "/images/actualites/conference.jpg": {
+    title: "Prévôt training — partenariat EIFORCES-France",
+    alt: "Formation aux missions prévôtales à Awaé",
+    caption: "Clôture du 8ᵉ stage de formation aux missions prévôtales.",
+  },
+  "/images/actualites/cooperation.jpg": {
+    title: "Mission d'études 2026 — Genève et Maroc",
+    alt: "Délégation de l'EIFORCES en mission d'études",
+    caption: "La 12ᵉ promotion du BESS en mission d'études.",
+  },
+  "/images/actualites/evenement.jpg": {
+    title: "Stage SCUS 7 — Module tactique",
+    alt: "Stagiaires du SCUS en formation tactique",
+    caption: "Module tactique du Stage SCUS 7.",
+  },
+  "/images/actualites/formation.jpg": {
+    title: "Formation pratique conduite 4x4",
+    alt: "Exercice de conduite tout-terrain",
+    caption: "Formation pratique à la conduite 4x4.",
+  },
+  "/images/actualites/gouvernance.jpg": {
+    title: "Instruction sur le campus d'Awaé",
+    alt: "Instruction des stagiaires sur le campus d'Awaé",
+    caption: "Séance d'instruction sur le campus.",
+  },
+  "/images/actualites/op_public.jpg": {
+    title: "Opérations grand public EIFORCES",
+    alt: "Journée portes ouvertes et opérations grand public",
+    caption: "L'EIFORCES s'ouvre au public.",
+  },
+  "/images/formations/salle_cours_stagiaires.jpg": {
+    title: "Salle de cours — stagiaires internationaux",
+    alt: "Stagiaires et auditeurs internationaux en session d'enseignement supérieur",
+    caption: "Session d'enseignement supérieur à l'EIFORCES.",
+  },
+  "/images/gouvernance/audience_autorites.jpg": {
+    title: "Audience des autorités",
+    alt: "Audience officielle à l'EIFORCES",
+    caption: "Audience des autorités à l'EIFORCES.",
+  },
+  "/images/gouvernance/dg_gb_eiforces.jpg": {
+    title: "Général de Brigade BITOTE André Patrice",
+    alt: "Portrait du Général de Brigade BITOTE André Patrice, Directeur Général de l'EIFORCES",
+    caption: "Directeur Général de l'EIFORCES.",
+  },
+  "/images/gouvernance/general_tribune_eiforces.jpg": {
+    title: "Allocution du Directeur Général",
+    alt: "Allocution officielle du Général de Brigade, Directeur Général de l'EIFORCES",
+    caption: "Allocution officielle sur le campus d'Awaé.",
+  },
+  "/images/jpo/ceremonie_officiels.jpg": {
+    title: "Cérémonie officielle et autorités",
+    alt: "Cérémonie officielle et autorités au siège de l'EIFORCES",
+    caption: "Cérémonie officielle à l'EIFORCES.",
+  },
+  "/images/jpo/cooperation_presidium.jpg": {
+    title: "Présidium — Journée portes ouvertes",
+    alt: "Présidium et délégation d'officiers internationaux lors de la Journée Portes Ouvertes",
+    caption: "Journée portes ouvertes de l'EIFORCES.",
+  },
+  "/images/jpo/jpo_accueil_fanfare.jpg": {
+    title: "Accueil protocolaire — Journée portes ouvertes",
+    alt: "Accueil protocolaire et honneurs militaires lors des événements institutionnels",
+    caption: "Accueil protocolaire des délégations.",
+  },
 };
 
 async function readEnvFile(file) {
@@ -148,14 +224,17 @@ async function writeReport(report) {
 }
 
 function supabaseConfig(envFile) {
-  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || envFile.VITE_SUPABASE_URL || "").replace(/\/+$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || envFile.SUPABASE_URL || envFile.VITE_SUPABASE_URL || "").replace(/\/+$/, "");
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || envFile.SUPABASE_SERVICE_ROLE_KEY || "";
   return { url, serviceKey };
 }
 
 async function sbRequest(config, method, endpoint, { body, headers = {}, rawBody } = {}) {
   if (!config.url || !config.serviceKey) {
-    throw new Error("SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont requis pour --apply.");
+    throw new Error(
+      "SUPABASE_URL (ou VITE_SUPABASE_URL) et SUPABASE_SERVICE_ROLE_KEY sont requis pour --apply. " +
+        "Renseignez-les dans l'environnement ou dans le fichier local ignoré .env.migration.local.",
+    );
   }
   const response = await fetch(`${config.url}${endpoint}`, {
     method,
@@ -214,6 +293,8 @@ async function applyFile(config, entry, manifest) {
           original_name: entry.name,
           kind: "photo",
           category: entry.category,
+          alt_text: entry.alt_text || null,
+          caption: entry.caption || null,
           checksum: entry.checksum,
           status: "active",
         },
@@ -278,7 +359,10 @@ async function applyFile(config, entry, manifest) {
 }
 
 async function main() {
-  const envFile = await readEnvFile(path.join(ROOT, ".env"));
+  const envFile = {
+    ...(await readEnvFile(path.join(ROOT, ".env"))),
+    ...(await readEnvFile(path.join(ROOT, ".env.migration.local"))),
+  };
   const config = supabaseConfig(envFile);
   const manifest = await loadManifest();
 
@@ -290,16 +374,20 @@ async function main() {
     const stat = await fs.stat(file);
     const ext = path.extname(file).toLowerCase();
     const checksum = await sha256File(file);
+    const publicPath = `/${relativeToPublic}`;
+    const meta = EDITORIAL_METADATA[publicPath];
     inventory.push({
       relativePath: relativeToRoot,
-      publicPath: `/${relativeToPublic}`,
+      publicPath,
       name: path.basename(file),
-      title: path.basename(file, path.extname(file)).replace(/[-_]+/g, " "),
+      title: meta?.title || path.basename(file, path.extname(file)).replace(/[-_]+/g, " "),
+      alt_text: meta?.alt || null,
+      caption: meta?.caption || null,
       size: stat.size,
       mime: MIME_BY_EXT[ext] || "application/octet-stream",
       checksum,
       classification: classify(relativeToPublic),
-      category: categoryFor(`images/${relativeToPublic}`),
+      category: categoryFor(relativeToPublic),
     });
   }
   inventory.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
@@ -329,8 +417,8 @@ async function main() {
   if (APPLY) {
     if (!config.url || !config.serviceKey) {
       throw new Error(
-        "Le mode --apply exige SUPABASE_URL (ou VITE_SUPABASE_URL) et SUPABASE_SERVICE_ROLE_KEY dans l'environnement. " +
-          "Aucune clé privilégiée ne doit être placée dans le frontend ou versionnée.",
+        "Le mode --apply exige SUPABASE_URL (ou VITE_SUPABASE_URL) et SUPABASE_SERVICE_ROLE_KEY dans l'environnement " +
+          "ou dans le fichier local ignoré .env.migration.local. Aucune clé privilégiée ne doit être placée dans le frontend ou versionnée.",
       );
     }
     applied = { migrated: 0, skippedDuplicate: 0, skippedDone: 0, failed: [] };

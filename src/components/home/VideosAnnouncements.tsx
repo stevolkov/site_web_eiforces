@@ -2,12 +2,13 @@ import { Link } from "react-router-dom";
 import { PlayCircle, Megaphone, ArrowRight } from "lucide-react";
 import { useHomeVideosStore, useNewsStore, useTextsStore } from "../../content/store";
 import { sanitizeExternalUrl, sanitizeMediaUrl } from "../../security/url";
+import { EDITORIAL_IMAGES } from "../../content/siteImages";
 
 const FALLBACK_VIDEOS = [
-  { title: "Cérémonie de fin de stages BESS", image: "/images/actualites/ceremonie.jpg", url: "" },
-  { title: "Formation pratique Conduite 4x4", image: "/images/actualites/formation.jpg", url: "" },
-  { title: "Stage SCUS 7 — Module tactique", image: "/images/actualites/evenement.jpg", url: "" },
-  { title: "Instruction sur le campus d'Awaé", image: "/images/actualites/gouvernance.jpg", url: "" },
+  { title: "Cérémonie de fin de stages BESS", image: EDITORIAL_IMAGES.actualitesCeremonie, url: "" },
+  { title: "Formation pratique Conduite 4x4", image: EDITORIAL_IMAGES.actualitesFormation, url: "" },
+  { title: "Stage SCUS 7 — Module tactique", image: EDITORIAL_IMAGES.actualitesEvenement, url: "" },
+  { title: "Instruction sur le campus d'Awaé", image: EDITORIAL_IMAGES.actualitesGouvernance, url: "" },
 ];
 
 export default function VideosAnnouncements() {

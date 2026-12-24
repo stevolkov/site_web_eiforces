@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTextsStore, useStatsStore } from "../../content/store";
 import { ArrowRight, GraduationCap, ShieldCheck, Award, Globe2 } from "lucide-react";
 import { sanitizeMediaUrl } from "../../security/url";
+import { EDITORIAL_IMAGES } from "../../content/siteImages";
 
 const ACCREDITATION_ICONS = [ShieldCheck, Globe2, Award];
 
@@ -26,7 +27,7 @@ export default function Hero() {
       desc: texts.hero_acc_3_desc || "Certification Standard ITS",
     },
   ];
-  const heroImage = sanitizeMediaUrl(texts.hero_image, "/images/gouvernance/general_tribune_eiforces.jpg");
+  const heroImage = sanitizeMediaUrl(texts.hero_image, EDITORIAL_IMAGES.gouvernanceTribune);
 
   return (
     <section className="relative overflow-hidden bg-white text-black pt-10 pb-20 lg:py-24 border-b border-blue-100">

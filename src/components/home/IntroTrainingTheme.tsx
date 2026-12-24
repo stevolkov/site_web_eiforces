@@ -1,6 +1,7 @@
 import { BookOpen, Award } from "lucide-react";
 import { useFormationsThematiqueStore, useTextsStore } from "../../content/store";
 import { sanitizeMediaUrl } from "../../security/url";
+import { EDITORIAL_IMAGES } from "../../content/siteImages";
 import { Link } from "react-router-dom";
 
 export default function IntroTrainingTheme() {
@@ -17,7 +18,7 @@ export default function IntroTrainingTheme() {
           <div className="lg:col-span-6 relative">
             <div className="relative z-10 border border-blue-100 bg-white p-2 rounded-md shadow-xl">
               <img
-                src={sanitizeMediaUrl(texts.home_intro_image, "/images/gouvernance/general_tribune_eiforces.jpg")}
+                src={sanitizeMediaUrl(texts.home_intro_image, EDITORIAL_IMAGES.gouvernanceTribune)}
                 alt={texts.home_intro_image_alt || "Stagiaires EIFORCES en formation"}
                 className="w-full aspect-[4/3] object-cover rounded shadow-sm"
               />

@@ -2,6 +2,8 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Calendar, Tag } from "lucide-react";
 import { useNewsStore } from "../../content/store";
+import { sanitizeMediaUrl } from "../../security/url";
+import { EDITORIAL_IMAGES } from "../../content/siteImages";
 
 export default function NewsSection() {
   const { news } = useNewsStore();
@@ -9,6 +11,7 @@ export default function NewsSection() {
   if (!news || news.length === 0) return null;
 
   const featured = news[0];
+  const featuredImage = sanitizeMediaUrl(featured.image, EDITORIAL_IMAGES.actualitesCooperation);
   const listItems = news.slice(1, 5);
 
   return (
@@ -46,7 +49,7 @@ export default function NewsSection() {
             <Link to="/actualites" className="block">
               <div className="relative aspect-[16/9] overflow-hidden rounded-md bg-white mb-6 border border-blue-100 shadow-sm">
                 <img
-                  src="/images/stages/bess12-demfs15/DSC_1093.JPG"
+                  src={featuredImage}
                   alt={featured.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />

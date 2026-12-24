@@ -5,6 +5,7 @@ import {
   NAV, TIMELINE,
 } from "./site";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { EDITORIAL_IMAGES } from "./siteImages";
 
 // ─── Core persistence helpers (Supabase + cache mémoire) ─────────────────────
 
@@ -390,19 +391,7 @@ export function useInfraStore() {
   return { infra, saveInfra: (d: any[]) => persist("infra", d) };
 }
 
-const DEFAULT_MEDIA = [
-  { type: "photo", title: "Cérémonie officielle — Promotion BESS 10", date: "Campus d'Awaé", src: "/images/stages/bess10.jpg" },
-  { type: "photo", title: "Promotions BESS 12 & DEMFS 15", date: "2025-2026", src: "/images/stages/bess12-demfs15/DSC_1093.JPG" },
-  { type: "photo", title: "Stage SCUS 7 — Formation au commandement", date: "Session 2025", src: "/images/stages/scus7/DSC_0142.JPG" },
-  { type: "photo", title: "Exercice pratique de conduite 4x4 tout-terrain", date: "BESS 12", src: "/images/stages/4x4-bess-12/DSC_0006.JPG" },
-  { type: "photo", title: "Promotion BESS 9 — Photo officielle", date: "2022-2023", src: "/images/stages/bess9.jpg" },
-  { type: "photo", title: "Promotion BESS 8 — Photo de promotion", date: "2021-2022", src: "/images/stages/bess8.jpg" },
-];
 
-export function useMediaStore() {
-  const media = useStoreValue<any[]>("media", DEFAULT_MEDIA);
-  return { media, saveMedia: (d: any[]) => persist("media", d) };
-}
 
 const DEFAULT_DOCUMENTS = [
   { id: "decret-2008", category: "officiel", type: "Décret", label: "Décret n° 2008/179 du 22 mai 2008 (création)", url: "" },
@@ -437,17 +426,17 @@ const DEFAULT_TIMELINE = TIMELINE;
 const DEFAULT_FORMATIONS_FONDAMENTAL = FORMATIONS.fondamental;
 const DEFAULT_FORMATIONS_THEMATIQUE = FORMATIONS.thematique;
 const DEFAULT_HOME_GALLERY = [
-  { id: "gallery-1", image: "/images/gouvernance/general_tribune_eiforces.jpg", caption: "Allocution officielle du Général de Brigade, Directeur Général de l'EIFORCES" },
-  { id: "gallery-2", image: "/images/jpo/cooperation_presidium.jpg", caption: "Présidium et délégation d'officiers internationaux lors de la Journée Portes Ouvertes" },
-  { id: "gallery-3", image: "/images/formations/salle_cours_stagiaires.jpg", caption: "Stagiaires et auditeurs internationaux en session d'enseignement supérieur à l'EIFORCES" },
-  { id: "gallery-4", image: "/images/jpo/ceremonie_officiels.jpg", caption: "Cérémonie officielle et autorités au siège de l'EIFORCES" },
-  { id: "gallery-5", image: "/images/jpo/jpo_accueil_fanfare.jpg", caption: "Accueil protocolaire et honneurs militaires lors des événements institutionnels" },
+  { id: "gallery-1", image: EDITORIAL_IMAGES.gouvernanceTribune, caption: "Allocution officielle du Général de Brigade, Directeur Général de l'EIFORCES" },
+  { id: "gallery-2", image: EDITORIAL_IMAGES.jpoCooperationPresidium, caption: "Présidium et délégation d'officiers internationaux lors de la Journée Portes Ouvertes" },
+  { id: "gallery-3", image: EDITORIAL_IMAGES.formationsSalleCours, caption: "Stagiaires et auditeurs internationaux en session d'enseignement supérieur à l'EIFORCES" },
+  { id: "gallery-4", image: EDITORIAL_IMAGES.jpoCeremonieOfficiels, caption: "Cérémonie officielle et autorités au siège de l'EIFORCES" },
+  { id: "gallery-5", image: EDITORIAL_IMAGES.jpoAccueilFanfare, caption: "Accueil protocolaire et honneurs militaires lors des événements institutionnels" },
 ];
 const DEFAULT_HOME_VIDEOS = [
-  { id: "video-1", title: "Cérémonie de fin de stages BESS", image: "/images/actualites/ceremonie.jpg", url: "" },
-  { id: "video-2", title: "Formation pratique Conduite 4x4", image: "/images/actualites/formation.jpg", url: "" },
-  { id: "video-3", title: "Stage SCUS 7 — Module tactique", image: "/images/actualites/evenement.jpg", url: "" },
-  { id: "video-4", title: "Instruction sur le campus d'Awaé", image: "/images/actualites/gouvernance.jpg", url: "" },
+  { id: "video-1", title: "Cérémonie de fin de stages BESS", image: EDITORIAL_IMAGES.actualitesCeremonie, url: "" },
+  { id: "video-2", title: "Formation pratique Conduite 4x4", image: EDITORIAL_IMAGES.actualitesFormation, url: "" },
+  { id: "video-3", title: "Stage SCUS 7 — Module tactique", image: EDITORIAL_IMAGES.actualitesEvenement, url: "" },
+  { id: "video-4", title: "Instruction sur le campus d'Awaé", image: EDITORIAL_IMAGES.actualitesGouvernance, url: "" },
 ];
 const DEFAULT_QUICK_LINKS = [
   {
@@ -534,7 +523,7 @@ const DEFAULT_TEXTS: Record<string, string> = {
   dg_name: 'BITOTE André Patrice',
   dg_grade: 'Général de brigade',
   dg_title: 'DG de l\'EIFORCES',
-  dg_photo: '/images/gouvernance/dg_gb_eiforces.jpg',
+  dg_photo: EDITORIAL_IMAGES.gouvernanceDirecteurGeneral,
 
   // Accueil — Sections éditoriales
   missions_section_title: 'Trois diplômes pour le commandement opérationnel & stratégique.',
@@ -633,7 +622,7 @@ const DEFAULT_TEXTS: Record<string, string> = {
   hero_badge_sub: "Fondée en 2008",
   hero_cta_primary: "Découvrir nos formations",
   hero_cta_secondary: "Organisation & Mandat",
-  hero_image: "/images/gouvernance/general_tribune_eiforces.jpg",
+  hero_image: EDITORIAL_IMAGES.gouvernanceTribune,
   hero_image_alt: "Allocution du Général de Brigade, Directeur Général de l'EIFORCES",
   hero_image_kicker: "Commandement Stratégique",
   hero_image_caption: "Intervention du Général de Brigade, Directeur Général de l'EIFORCES.",
@@ -689,7 +678,7 @@ const DEFAULT_TEXTS: Record<string, string> = {
   home_partners_intro: "L'EIFORCES est reconnue Centre d'Excellence par la CEEAC et l'Union Africaine, et coopère avec les Nations Unies, l'Union Européenne, l'OTAN et de nombreux partenaires bilatéraux.",
   home_partners_cta: "Explorer tous nos partenariats",
   home_partners_follow: "Nous suivre",
-  home_intro_image: "/images/gouvernance/general_tribune_eiforces.jpg",
+  home_intro_image: EDITORIAL_IMAGES.gouvernanceTribune,
   home_intro_image_alt: "Stagiaires EIFORCES en formation",
   home_intro_eyebrow: "INSTITUTION & MISSION",
   home_intro_title: "Un centre d'excellence au service de la paix internationale.",
@@ -725,7 +714,7 @@ const DEFAULT_TEXTS: Record<string, string> = {
   infra_page_subtitle: "Le campus d'Awaé offre un cadre d'instruction et d'hébergement adapté aux formations nationales et internationales.",
   infra_campus_title: "Le campus d'Awaé",
   infra_campus_text: "Situé à environ 50 km au sud-ouest de Yaoundé, le campus d'Awaé accueille les formations, les exercices pratiques et l'hébergement des stagiaires.",
-  infra_image: "/images/jpo/ceremonie_officiels.jpg",
+  infra_image: EDITORIAL_IMAGES.jpoCeremonieOfficiels,
   infra_image_alt: "Cérémonie officielle sur le campus d'Awaé",
 
   // Formations
@@ -756,7 +745,7 @@ const DEFAULT_TEXTS: Record<string, string> = {
   actualites_ops_title: "Opérations grand public",
   actualites_ops_text: "Des actions de proximité au service de la sécurité et de la protection des citoyens.",
   actualites_ops_tags_raw: "Bibliothèque virtuelle\nForum\nCyber sécurité\nSécurité routière\nProtection des enfants\nConseils pratiques",
-  actualites_ops_image: "/images/actualites/op_public.jpg",
+  actualites_ops_image: EDITORIAL_IMAGES.actualitesOperations,
   actualites_ops_image_alt: "Opérations grand public de l'EIFORCES",
   actualites_filter_label: "Filtrer : Toutes",
 

@@ -1,3 +1,5 @@
+import { EDITORIAL_IMAGES } from "./siteImages";
+
 // Centralized content for EIFORCES redesign
 // All data extracted from the official site eiforces.gov.cm (scraped July 2026)
 
@@ -312,7 +314,7 @@ export const NEWS = [
     excerpt:
       "Dans le cadre de leur mission d'études Afrique, la 12ᵉ promotion du BESS a conclu son parcours par une étape finale au Maroc.",
     lang: "EN",
-    image: "/images/actualites/cooperation.jpg",
+    image: EDITORIAL_IMAGES.actualitesCooperation,
   },
   {
     date: "2026-06-29",
@@ -321,7 +323,7 @@ export const NEWS = [
     excerpt:
       "Le 8ᵉ stage de formation aux missions prévôtales a été clos le 26 juin 2026 à Awaé. L'attaché de sécurité intérieure de l'ambassade de France a salué l'excellence opérationnelle.",
     lang: "EN",
-    image: "/images/actualites/conference.jpg",
+    image: EDITORIAL_IMAGES.actualitesConference,
   },
   {
     date: "2026-06-27",
@@ -330,7 +332,7 @@ export const NEWS = [
     excerpt:
       "À la troisième journée de la mission d'études à Genève, la promotion BESS 12 a rencontré les organisations internationales clés.",
     lang: "FR",
-    image: "/images/actualites/formation.jpg",
+    image: EDITORIAL_IMAGES.actualitesFormation,
   },
   {
     date: "2025-12-22",
@@ -339,7 +341,7 @@ export const NEWS = [
     excerpt:
       "Le DG a présenté le budget 2026 axé sur la compétitivité des programmes et l'attractivité de l'offre de formation.",
     lang: "FR",
-    image: "/images/actualites/gouvernance.jpg",
+    image: EDITORIAL_IMAGES.actualitesGouvernance,
   },
   {
     date: "2025-12-05",
@@ -348,7 +350,7 @@ export const NEWS = [
     excerpt:
       "Don de matériels pédagogiques par la coopération française pour accompagner les cycles de formation.",
     lang: "FR",
-    image: "/images/actualites/ceremonie.jpg",
+    image: EDITORIAL_IMAGES.actualitesCeremonie,
   },
   {
     date: "2025-11-12",
@@ -357,7 +359,7 @@ export const NEWS = [
     excerpt:
       "Par décret et arrêté présidentiels du 12 novembre 2025, 8 cadres ont été installés à la Direction des études, au CRD et à la DAF.",
     lang: "FR",
-    image: "/images/actualites/evenement.jpg",
+    image: EDITORIAL_IMAGES.actualitesEvenement,
   },
 ];
 

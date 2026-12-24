@@ -1,5 +1,128 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T08:46:57.112Z",
-  "files": {}
+  "updatedAt": "2026-12-24T12:45:18.906Z",
+  "files": {
+    "public/images/actualites/ceremonie.jpg": {
+      "checksum": "d2e2011119e9699583c185614539ada2f25b7aef9f2ec928999786eba6d09caa",
+      "status": "migrated",
+      "assetId": "4c157036-35ba-415b-a68f-ae1a86ef5846",
+      "versionId": "0e2dd603-dc1e-4919-bccb-04f5f406eea9",
+      "storagePath": "migrated/d2e2011119e96995-public-images-actualites-ceremonie.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/d2e2011119e96995-public-images-actualites-ceremonie.jpg",
+      "updatedAt": "2026-12-24T12:43:28.933Z"
+    },
+    "public/images/actualites/conference.jpg": {
+      "checksum": "38279685a529524815d4119543eea098426a91ff093ff265a9fe6355f690ac2f",
+      "status": "migrated",
+      "assetId": "0a0566be-0de8-434a-8775-6dfab4068253",
+      "versionId": "59372a91-0fa2-4aff-9197-31b371ce61d8",
+      "storagePath": "migrated/38279685a5295248-public-images-actualites-conference.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/38279685a5295248-public-images-actualites-conference.jpg",
+      "updatedAt": "2026-12-24T12:43:39.698Z"
+    },
+    "public/images/actualites/cooperation.jpg": {
+      "checksum": "06f1ccad01f04dd082252c7be7e8edea7835c4cc5f7d31acda3d4b300b90f7d0",
+      "status": "migrated",
+      "assetId": "2782a3bb-de60-4633-b402-d5685cf7b114",
+      "versionId": "f8e13e84-a0d9-4668-b1ab-240b2727ddb0",
+      "storagePath": "migrated/06f1ccad01f04dd0-public-images-actualites-cooperation.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/06f1ccad01f04dd0-public-images-actualites-cooperation.jpg",
+      "updatedAt": "2026-12-24T12:43:58.691Z"
+    },
+    "public/images/actualites/evenement.jpg": {
+      "checksum": "15dd69d860ceb3a7d3ff5dc1343e9015ab7abd59c961b21a4a0162ba1f18a1a3",
+      "status": "migrated",
+      "assetId": "b5333d16-15ca-4107-bd61-c07e82964ca6",
+      "versionId": "6bdaecc4-8454-4e6a-bab8-c50e4364f6e6",
+      "storagePath": "migrated/15dd69d860ceb3a7-public-images-actualites-evenement.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/15dd69d860ceb3a7-public-images-actualites-evenement.jpg",
+      "updatedAt": "2026-12-24T12:44:06.824Z"
+    },
+    "public/images/actualites/formation.jpg": {
+      "checksum": "636d179c3136be2e87e0f5c4474a630f95894ab3dc94a7d8385b9b37c9be5d8a",
+      "status": "migrated",
+      "assetId": "13970961-5ebd-40a4-8a41-593628fdb526",
+      "versionId": "a65f28cf-dec8-4670-bda1-3e586574d45d",
+      "storagePath": "migrated/636d179c3136be2e-public-images-actualites-formation.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/636d179c3136be2e-public-images-actualites-formation.jpg",
+      "updatedAt": "2026-12-24T12:44:17.162Z"
+    },
+    "public/images/actualites/gouvernance.jpg": {
+      "checksum": "33675bb54adeed7a0f6717d07498e2ec8b52715d26ba2214a480c5faf32c1c5d",
+      "status": "migrated",
+      "assetId": "1829bd9c-79f8-419f-888d-ccd0805de240",
+      "versionId": "6ec14eb9-f2bf-4c08-94f5-32cabafe9e0e",
+      "storagePath": "migrated/33675bb54adeed7a-public-images-actualites-gouvernance.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/33675bb54adeed7a-public-images-actualites-gouvernance.jpg",
+      "updatedAt": "2026-12-24T12:44:31.582Z"
+    },
+    "public/images/actualites/op_public.jpg": {
+      "checksum": "814aa7b751f0c8c3d472d4d330220de9686d93c66f9f3258ba15d345c8a2ecfb",
+      "status": "migrated",
+      "assetId": "962d33f7-fb94-4946-a657-7f3b53e35ff5",
+      "versionId": "2f1d9648-ed37-4d0b-b56a-4d322ead870c",
+      "storagePath": "migrated/814aa7b751f0c8c3-public-images-actualites-op_public.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/814aa7b751f0c8c3-public-images-actualites-op_public.jpg",
+      "updatedAt": "2026-12-24T12:44:40.641Z"
+    },
+    "public/images/formations/salle_cours_stagiaires.jpg": {
+      "checksum": "40abda6555a8b5b22b2b3844d9733fa8bc6b8ccf8944100e26747bfef963662a",
+      "status": "migrated",
+      "assetId": "87c7828e-c6e9-4cf1-9f72-5bd626fc6cf1",
+      "versionId": "ebbab9a4-35ae-4293-ba59-63b065aa86d2",
+      "storagePath": "migrated/40abda6555a8b5b2-public-images-formations-salle_cours_stagiaires.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/40abda6555a8b5b2-public-images-formations-salle_cours_stagiaires.jpg",
+      "updatedAt": "2026-12-24T12:44:49.706Z"
+    },
+    "public/images/gouvernance/audience_autorites.jpg": {
+      "checksum": "79f6aabc97b4386a3d65abbfd6e97501a8d290c79ece30607a4d08ea1355b26b",
+      "status": "migrated",
+      "assetId": "f6f48de3-5daf-4b07-842f-9646c62cf4c8",
+      "versionId": "2a2ba825-998b-44a4-b2bc-33f9b939de6a",
+      "storagePath": "migrated/79f6aabc97b4386a-public-images-gouvernance-audience_autorites.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/79f6aabc97b4386a-public-images-gouvernance-audience_autorites.jpg",
+      "updatedAt": "2026-12-24T12:44:57.612Z"
+    },
+    "public/images/gouvernance/dg_gb_eiforces.jpg": {
+      "checksum": "fad11d4fe66bf70387ca541c7722294d1f079540617bcdf0885c8b4a85a6459a",
+      "status": "migrated",
+      "assetId": "0e5aaf58-0bc3-47b1-a6e2-fffe6145be52",
+      "versionId": "2e70862b-2d1f-4dcc-803e-59a34aa61d21",
+      "storagePath": "migrated/fad11d4fe66bf703-public-images-gouvernance-dg_gb_eiforces.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/fad11d4fe66bf703-public-images-gouvernance-dg_gb_eiforces.jpg",
+      "updatedAt": "2026-12-24T12:44:59.173Z"
+    },
+    "public/images/gouvernance/general_tribune_eiforces.jpg": {
+      "checksum": "0746f54177fbe3ae7ed00bc6ddc5e12cb7548aabc5fe88f38f338c2cc738c01b",
+      "status": "migrated",
+      "assetId": "ddcd0722-1574-4254-b53f-6693925d2975",
+      "versionId": "9c7bd553-1a63-4c9e-994a-a45b51254c3b",
+      "storagePath": "migrated/0746f54177fbe3ae-public-images-gouvernance-general_tribune_eiforces.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/0746f54177fbe3ae-public-images-gouvernance-general_tribune_eiforces.jpg",
+      "updatedAt": "2026-12-24T12:45:09.556Z"
+    },
+    "public/images/jpo/ceremonie_officiels.jpg": {
+      "checksum": "814aa7b751f0c8c3d472d4d330220de9686d93c66f9f3258ba15d345c8a2ecfb",
+      "status": "skipped_duplicate",
+      "assetId": "962d33f7-fb94-4946-a657-7f3b53e35ff5",
+      "versionId": "2f1d9648-ed37-4d0b-b56a-4d322ead870c",
+      "updatedAt": "2026-12-24T12:45:09.726Z"
+    },
+    "public/images/jpo/cooperation_presidium.jpg": {
+      "checksum": "bfb429f2962b2d783112bc294f004232801c5ea2ecf4fbcd561fb8eb010339c4",
+      "status": "migrated",
+      "assetId": "2106a8c6-96a5-42e9-81dd-ae275c48d8f2",
+      "versionId": "6bf2c838-2b30-4137-9afd-b76fd1805a6c",
+      "storagePath": "migrated/bfb429f2962b2d78-public-images-jpo-cooperation_presidium.jpg",
+      "publicUrl": "https://wwxrxqbiueowedrsilto.supabase.co/storage/v1/object/public/media/migrated/bfb429f2962b2d78-public-images-jpo-cooperation_presidium.jpg",
+      "updatedAt": "2026-12-24T12:45:18.730Z"
+    },
+    "public/images/jpo/jpo_accueil_fanfare.jpg": {
+      "checksum": "15dd69d860ceb3a7d3ff5dc1343e9015ab7abd59c961b21a4a0162ba1f18a1a3",
+      "status": "skipped_duplicate",
+      "assetId": "b5333d16-15ca-4107-bd61-c07e82964ca6",
+      "versionId": "6bdaecc4-8454-4e6a-bab8-c50e4364f6e6",
+      "updatedAt": "2026-12-24T12:45:18.906Z"
+    }
+  }
 }

@@ -18,7 +18,6 @@ import {
   GraduationCap,
   Handshake,
   Home,
-  Image as ImageIcon,
   Landmark,
   List,
   Megaphone,
@@ -47,7 +46,6 @@ import {
   useHomePillarsStore,
   useHomeVideosStore,
   useInfraStore,
-  useMediaStore,
   useMissionsStore,
   useNavigationStore,
   useNewsStore,
@@ -94,7 +92,6 @@ type MainTab =
   | "cooperation"
   | "actualites"
   | "concours"
-  | "mediatheque"
   | "documents"
   | "contact"
   | "pages";
@@ -159,12 +156,6 @@ const PAGE_INFO: Record<MainTab, PageInfo> = {
     description: "En-tête de la page Concours et annonces de recrutement.",
     icon: Megaphone,
   },
-  mediatheque: {
-    label: "Médiathèque",
-    title: "Médiathèque (galerie du site)",
-    description: "Fichiers multimédias affichés dans la galerie et la médiathèque du site.",
-    icon: ImageIcon,
-  },
   documents: {
     label: "Documents & PDF",
     title: "Documents & PDF",
@@ -190,7 +181,7 @@ const PAGE_GROUPS: { label: string; items: MainTab[] }[] = [
   { label: "Général", items: ["accueil", "organisation", "infrastructures", "contact"] },
   { label: "Offre et recherche", items: ["formations", "recherche", "cooperation"] },
   { label: "Vie de l'école", items: ["actualites", "concours"] },
-  { label: "Ressources", items: ["mediatheque", "documents"] },
+  { label: "Ressources", items: ["documents"] },
   { label: "Pages complémentaires", items: ["pages"] },
 ];
 
@@ -203,7 +194,6 @@ const PREVIEW_PATHS: Record<MainTab, string> = {
   cooperation: "/cooperation",
   actualites: "/actualites",
   concours: "/concours",
-  mediatheque: "/mediatheque",
   documents: "/publications",
   contact: "/contact",
   pages: "/mentions-legales",
@@ -241,21 +231,6 @@ const INFRA_ICON_OPTIONS = [
   { value: "mountain", label: "Escalade" },
   { value: "antenna", label: "Transmission" },
 ];
-
-const MEDIA_TYPE_OPTIONS = [
-  { value: "photo", label: "Photo" },
-  { value: "video", label: "Vidéo" },
-  { value: "document", label: "Document" },
-  { value: "presse", label: "Coupure de presse" },
-];
-
-const MEDIA_TYPE_LABELS: Record<string, string> = {
-  photo: "Photo",
-  image: "Photo",
-  video: "Vidéo",
-  document: "Document",
-  presse: "Coupure de presse",
-};
 
 /* ─── Helpers ─────────────────────────────────────────────────────────────── */
 
@@ -2293,103 +2268,6 @@ function TabConcours({ onDirtyChange }: TabProps) {
   );
 }
 
-/* ─── Page : Médiathèque (galerie) ────────────────────────────────────────── */
-
-function TabMediatheque({ onDirtyChange }: TabProps) {
-  const { media, saveMedia } = useMediaStore();
-  const mediaDraft = useDraft<Item[]>(media);
-  const save = useEditorSave();
-  useTabDirty(mediaDraft.dirty, onDirtyChange);
-
-  return (
-    <EditorShell
-      title={PAGE_INFO.mediatheque.title}
-      description={PAGE_INFO.mediatheque.description}
-      dirty={mediaDraft.dirty}
-      saving={save.saving}
-      feedback={save.feedback}
-      onSave={() => {
-        void save.run([saveTask("Médiathèque", mediaDraft, saveMedia)]);
-      }}
-      onDiscard={() => {
-        mediaDraft.discard();
-        save.clearFeedback();
-      }}
-    >
-      <ListManager
-        title="Fichiers de la galerie"
-        description="Pour ajouter ou téléverser des fichiers, ouvrez la page Médiathèque depuis le menu de gauche."
-        items={mediaDraft.value as Item[]}
-        onSave={(items) => mediaDraft.setValue(items)}
-        renderRow={(item) => (
-          <div className="flex min-w-0 items-center gap-3">
-            <MediaThumb item={item} />
-            <div className="min-w-0">
-              <p className="truncate text-[13.5px] font-medium text-ink-800">{item.title || item.name}</p>
-              <p className="mt-0.5 truncate text-[12.5px] text-ink-500">
-                {MEDIA_TYPE_LABELS[item.type] || item.type}
-                {item.date ? ` · ${item.date}` : ""}
-              </p>
-            </div>
-          </div>
-        )}
-        emptyItem={{ type: "photo", title: "", date: "", src: "" }}
-        emptyLabel="Aucun fichier dans la galerie."
-        validate={(item) =>
-          String(item.title || "").trim() && String(item.src || "").trim()
-            ? null
-            : "Le titre et l'image ou l'URL du fichier sont obligatoires."
-        }
-        renderForm={(item, onChange) => (
-          <>
-            <TextField
-              label="Titre ou légende"
-              value={item.title || ""}
-              onChange={(event) => onChange({ ...item, title: event.target.value })}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label="Date ou mois"
-                value={item.date || ""}
-                onChange={(event) => onChange({ ...item, date: event.target.value })}
-              />
-              <SelectField
-                label="Type de média"
-                value={item.type || "photo"}
-                options={MEDIA_TYPE_OPTIONS}
-                onChange={(event) => onChange({ ...item, type: event.target.value })}
-              />
-            </div>
-            {item.type === "photo" || item.type === "image" || !item.type ? (
-              <ImageField
-                label="Image"
-                value={item.src || ""}
-                onChange={(value) => onChange({ ...item, src: value })}
-                slotId={`mediatheque.galerie.${slotSlug(item.id || item.title)}`}
-                pageKey="mediatheque"
-                slotLabel="Image de la galerie"
-                recommendedSize="1200 × 900 px (paysage 4:3)"
-                previewAspect="4 / 3"
-                hint="Cette image apparaît dans la galerie du site."
-              />
-            ) : (
-              <TextField
-                label="URL du fichier"
-                type="text"
-                inputMode="url"
-                placeholder="https://…"
-                hint="Lien public vers la vidéo ou le document."
-                value={item.src || ""}
-                onChange={(event) => onChange({ ...item, src: event.target.value })}
-              />
-            )}
-          </>
-        )}
-      />
-    </EditorShell>
-  );
-}
-
 /* ─── Page : Documents & PDF ──────────────────────────────────────────────── */
 
 function TabDocuments({ onDirtyChange }: TabProps) {
@@ -3510,8 +3388,6 @@ export default function AdminContent() {
         return <TabActualites onDirtyChange={setDirty} />;
       case "concours":
         return <TabConcours onDirtyChange={setDirty} />;
-      case "mediatheque":
-        return <TabMediatheque onDirtyChange={setDirty} />;
       case "documents":
         return <TabDocuments onDirtyChange={setDirty} />;
       case "contact":

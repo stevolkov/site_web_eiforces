@@ -8,6 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "migrate:images": "node scripts/media-migration.mjs --apply --resume",
+    "sync:images": "node scripts/sync-site-images.mjs",
+    "migrate:site-images": "node scripts/media-migration.mjs --apply --resume && node scripts/sync-site-images.mjs",
     "test:security": "node --test tests/security.test.ts",
     "verify:security": "node scripts/verify-security-build.mjs"
   },

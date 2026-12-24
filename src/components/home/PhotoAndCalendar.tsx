@@ -2,13 +2,14 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { useHomeGalleryStore, useTextsStore } from "../../content/store";
 import { sanitizeMediaUrl } from "../../security/url";
+import { EDITORIAL_IMAGES } from "../../content/siteImages";
 
 const FALLBACK_PHOTOS = [
-  { src: "/images/gouvernance/general_tribune_eiforces.jpg", caption: "Allocution officielle du Général de Brigade, Directeur Général de l'EIFORCES" },
-  { src: "/images/jpo/cooperation_presidium.jpg", caption: "Présidium et délégation d'officiers internationaux lors de la Journée Portes Ouvertes" },
-  { src: "/images/formations/salle_cours_stagiaires.jpg", caption: "Stagiaires et auditeurs internationaux en session d'enseignement supérieur à l'EIFORCES" },
-  { src: "/images/jpo/ceremonie_officiels.jpg", caption: "Cérémonie officielle et autorités au siège de l'EIFORCES" },
-  { src: "/images/jpo/jpo_accueil_fanfare.jpg", caption: "Accueil protocolaire et honneurs militaires lors des événements institutionnels" },
+  { src: EDITORIAL_IMAGES.gouvernanceTribune, caption: "Allocution officielle du Général de Brigade, Directeur Général de l'EIFORCES" },
+  { src: EDITORIAL_IMAGES.jpoCooperationPresidium, caption: "Présidium et délégation d'officiers internationaux lors de la Journée Portes Ouvertes" },
+  { src: EDITORIAL_IMAGES.formationsSalleCours, caption: "Stagiaires et auditeurs internationaux en session d'enseignement supérieur à l'EIFORCES" },
+  { src: EDITORIAL_IMAGES.jpoCeremonieOfficiels, caption: "Cérémonie officielle et autorités au siège de l'EIFORCES" },
+  { src: EDITORIAL_IMAGES.jpoAccueilFanfare, caption: "Accueil protocolaire et honneurs militaires lors des événements institutionnels" },
 ];
 
 export default function PhotoAndCalendar() {

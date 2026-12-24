@@ -1,14 +1,17 @@
 import { Calendar, ArrowRight, Filter } from "lucide-react";
 import { motion } from "framer-motion";
 import PageTitle from "../components/layout/PageTitle";
-import { useNewsStore } from "../content/store";
+import { useNewsStore, useTextsStore } from "../content/store";
 import { useState, useMemo } from "react";
 import { useHashScroll } from "../hooks/useHashScroll";
 import { sanitizeExternalUrl, sanitizeMediaUrl } from "../security/url";
+import { EDITORIAL_IMAGES } from "../content/siteImages";
 
 export default function ActualitesPage() {
   useHashScroll();
   const { news } = useNewsStore();
+  const { texts } = useTextsStore();
+  const operationsImage = sanitizeMediaUrl(texts.actualites_ops_image, EDITORIAL_IMAGES.actualitesOperations);
   const categories = Array.from(new Set(news.map((n) => n.category)));
   const [filter, setFilter] = useState<string | "all">("all");
   const filtered = useMemo(
@@ -82,7 +85,7 @@ export default function ActualitesPage() {
           {/* Opérations grand public */}
           <div className="mt-16 rounded text-white p-10 scroll-mt-28 relative overflow-hidden" id="op-public">
             <div className="absolute inset-0">
-              <img src="/images/actualites/op_public.jpg" alt="Opérations grand public EIFORCES" className="w-full h-full object-cover" />
+              <img src={operationsImage} alt="Opérations grand public EIFORCES" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-primary-900/85 mix-blend-multiply" />
             </div>
             

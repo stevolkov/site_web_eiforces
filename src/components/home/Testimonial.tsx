@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { useTextsStore } from "../../content/store";
 import { sanitizeMediaUrl } from "../../security/url";
+import { EDITORIAL_IMAGES } from "../../content/siteImages";
 import { Quote, Award } from "lucide-react";
 
 export default function Testimonial() {
@@ -17,7 +18,7 @@ export default function Testimonial() {
         >
           <div className="aspect-[4/5] w-48 sm:w-64 lg:max-w-sm rounded-md border border-white/20 overflow-hidden bg-white/10 shadow-lg">
             <img
-              src={sanitizeMediaUrl(texts.dg_photo, "/images/gouvernance/dg_gb_eiforces.jpg")}
+              src={sanitizeMediaUrl(texts.dg_photo, EDITORIAL_IMAGES.gouvernanceDirecteurGeneral)}
               alt={texts.dg_name || "Général de Brigade BITOTE André Patrice"}
               className="w-full h-full object-cover"
             />

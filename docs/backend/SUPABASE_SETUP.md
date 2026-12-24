@@ -170,3 +170,10 @@ npm run verify:security
 | Erreur RLS `new row violates row-level security policy` | Le profil connecté n'a pas le rôle `editor`/`admin`, ou la migration SQL n'a pas été exécutée en entier |
 | Formulaires en erreur | Vérifier les politiques d'insertion `anon` et la configuration Auth (pas de restriction bloquant les requêtes anonymes) |
 | CSP bloque Supabase | Vérifier que la version déployée inclut la CSP mise à jour (`connect-src … https://*.supabase.co wss://*.supabase.co`) |
+
+## 9. Images éditoriales
+
+Les photos éditoriales du site sont hébergées dans le bucket Supabase Storage
+`media` (et non plus dans `public/images`). La procédure d'upload, de
+synchronisation des contenus et de création des usages médias est décrite dans
+[`docs/admin/IMAGE_MIGRATION_RUNBOOK.md`](../admin/IMAGE_MIGRATION_RUNBOOK.md).

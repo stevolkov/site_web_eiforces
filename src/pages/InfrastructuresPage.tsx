@@ -1,12 +1,15 @@
 import { Building2, Bed, Heart, Mountain, Antenna, Target, MapPin } from "lucide-react";
 import PageTitle from "../components/layout/PageTitle";
 import { useInfraStore, useTextsStore } from "../content/store";
+import { sanitizeMediaUrl } from "../security/url";
+import { EDITORIAL_IMAGES } from "../content/siteImages";
 
 const ICONS: Record<string, any> = { building: Building2, bed: Bed, heart: Heart, mountain: Mountain, antenna: Antenna, target: Target };
 
 export default function InfrastructuresPage() {
   const { infra } = useInfraStore();
   const { texts } = useTextsStore();
+  const infraImage = sanitizeMediaUrl(texts.infra_image, EDITORIAL_IMAGES.jpoCeremonieOfficiels);
 
   return (
     <>
@@ -36,7 +39,7 @@ export default function InfrastructuresPage() {
           <div className="mt-12 grid lg:grid-cols-12 gap-6 rounded border border-ink-200 bg-white overflow-hidden">
             <div className="lg:col-span-5">
               <img
-                src="/images/stages/bess8.jpg"
+                src={infraImage}
                 alt="Campus EIFORCES Awaé"
                 className="w-full h-full object-cover"
               />
